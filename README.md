@@ -161,10 +161,10 @@ Il faut le SDK Android (plateforme 36), le NDK 30 ou plus récent, Java 17 et Gr
 ## Publier une version
 
 1. Changez `version` dans `Cargo.toml`, puis lancez `cargo build` pour mettre `Cargo.lock` à jour.
-2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il prépare la version en
-   brouillon, avec le `.deb`.
-3. Ajoutez les deux autres paquets au brouillon. Leurs noms sont importants, car le site les cherche :
-   `loba_<version>_alpine.apk` et `loba_<version>_android.apk`. L'APK Android doit toujours avoir la même signature.
+2. Fusionnez dans `main`. GitHub teste, fabrique les paquets et prépare la version en brouillon.
+   Le texte de la version vient de `paquet/version.md`.
+3. Ajoutez au brouillon l'APK Android signé, `loba_<version>_android.apk`. Il doit toujours avoir la même signature.
+   Le nom est important, car le site le cherche.
 4. Publiez le brouillon. L'app et le site proposent alors la nouvelle version.
 
 ## Site

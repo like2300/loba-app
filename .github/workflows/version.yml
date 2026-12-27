@@ -57,10 +57,30 @@ jobs:
           path: loba_*.deb
           if-no-files-found: error
 
+  alpine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./paquet/alpine/construire.sh
+      - name: Le paquet s'installe
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          mv "loba-$version-r0.apk" "loba_${version}_alpine.apk"
+          docker run --rm -v "$PWD:/ici:ro" alpine:3.25 sh -euc '
+            apk add -q --allow-untrusted /ici/loba_*_alpine.apk
+            loba --aide
+            if grep -q ESPEAK_DATA_PATH /usr/bin/loba; then echo "espeak-ng (GPL) est dans le programme"; exit 1; fi'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: alpine
+          path: loba_*_alpine.apk
+          if-no-files-found: error
+
   publier:
     # Rien n'est publié tant que le dépôt est privé.
     if: github.ref == 'refs/heads/main' && !github.event.repository.private
-    needs: paquet
+    needs: [paquet, alpine]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,6 +92,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: paquet
+      - uses: actions/download-artifact@v8
+        with:
+          name: alpine
       - name: Le moteur espeak-ng (GPL) est absent
         run: |
           dpkg-deb -x loba_*.deb contenu
@@ -87,5 +110,6 @@ jobs:
             echo "La version $version existe déjà."
             exit 0
           fi
-          gh release create "v$version" "loba_${version}_amd64.deb" --draft \
-            --target "$GITHUB_SHA" --title "Loba $version" --generate-notes
+          sed "s/@VERSION@/$version/g" paquet/version.md > notes.md
+          gh release create "v$version" "loba_${version}_amd64.deb" "loba_${version}_alpine.apk" --draft \
+            --target "$GITHUB_SHA" --title "Loba $version" --notes-file notes.md
