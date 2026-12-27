@@ -81,17 +81,65 @@ $('#copier').addEventListener('click', async e => {
   setTimeout(() => b.textContent = 'Copier', 1800);
 });
 
-// Dernière version publiée. Sans réponse de GitHub, le bouton ouvre la page des versions.
-fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r => r.ok ? r.json() : null).then(v => {
+// Dernière version publiée : chaque bouton télécharge son fichier directement.
+const fichiers = { deb: /_amd64\.deb$/, alpine: /(_alpine|-r\d+)\.apk$/, android: /_android\.apk$/ };
+const active = (a, href, texte) => { a.href = href; a.removeAttribute('aria-disabled'); a.textContent = texte; };
+fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r => {
+  if (r.ok) return r.json();
+  // 404 : rien n'est encore publié. Une autre réponse est une panne ou la limite de GitHub.
+  if (r.status === 404) return null;
+  throw new Error(r.status);
+}).then(v => {
   if (!v) return;
-  const nom = v.tag_name.replace(/^v/, '');
+  const nom = v.tag_name.replace(/^v/, ''), trouves = {};
   $('#version').textContent = `Version ${nom}. Gratuit, pour un usage personnel. Il faut aussi une clé d’IA.`;
   $$('[data-fichier]').forEach(a => {
-    const f = v.assets.find(x => x.name.endsWith(a.dataset.fichier));
+    const type = a.dataset.fichier, f = v.assets.find(x => fichiers[type].test(x.name));
     if (!f) return;
-    a.href = f.browser_download_url;
-    if ('attente' in a.dataset) { a.removeAttribute('aria-disabled'); a.textContent = 'Télécharger le .apk'; }
-    if (f.name.endsWith('.deb')) $('#cmd').textContent = `sudo apt install ./${f.name}`;
+    trouves[type] = f.browser_download_url;
+    active(a, f.browser_download_url, type === 'deb' ? 'Télécharger le .deb' : 'Télécharger le .apk');
+    if (type === 'deb') {
+      $('#cmd').textContent = `sudo apt install ./${f.name}`;
+      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; }
+    }
+    if (type === 'alpine') $('#cmd-alpine').textContent = `sudo apk add --allow-untrusted ./${f.name}`;
   });
-}).catch(() => {});
+  // Sur un téléphone Android, le bouton du haut télécharge directement l'application.
+  if (/Android/.test(navigator.userAgent) && trouves.android) active($('#direct'), trouves.android, 'Télécharger pour Android');
+}).catch(() => $$('[data-attente]').forEach(a => active(a, 'https://github.com/like2300/loba-app/releases/latest', 'Voir les fichiers')));
+
+// Google Analytics : rien n'est chargé avant l'accord du visiteur.
+const mesure = $('meta[name=mesure]').content, accord = $('#accord');
+if (mesure) {
+  const lire = () => { try { return localStorage.getItem('mesure'); } catch { return null; } };
+  const lance = () => {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', mesure);
+    document.head.append(Object.assign(document.createElement('script'), { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${mesure}` }));
+  };
+  $('#info-mesure').innerHTML = 'Google Analytics compte les visites, seulement avec votre accord. <button type="button" id="choix">Changer mon choix</button>';
+  $('#choix').addEventListener('click', () => { accord.hidden = false; $('button', accord).focus(); });
+  $$('[data-accord]').forEach(b => b.addEventListener('click', () => {
+    const avant = lire(), choix = b.dataset.accord;
+    try { localStorage.setItem('mesure', choix); } catch {}
+    accord.hidden = true;
+    if (choix === 'oui' && avant !== 'oui') lance();
+    if (choix === 'non' && avant === 'oui') {
+      document.cookie.split('; ').map(c => c.split('=')[0]).filter(n => n.startsWith('_ga')).forEach(n => {
+        document.cookie = `${n}=;max-age=0;path=/`;
+        document.cookie = `${n}=;max-age=0;path=/;domain=${location.hostname}`;
+      });
+      location.reload();
+    }
+  }));
+  if (lire() === 'oui') lance();
+  else if (lire() !== 'non') accord.hidden = false;
+  // Analytics ne reconnaît pas les fichiers .deb et .apk : le site compte lui-même ces téléchargements.
+  addEventListener('click', e => {
+    const a = e.target.closest('a[href*="/releases/download/"]');
+    if (a && window.gtag) gtag('event', 'telechargement', { fichier: a.href.split('/').pop() });
+  });
+}
 }

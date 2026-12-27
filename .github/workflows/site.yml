@@ -1,0 +1,36 @@
+# Met le dossier docs/ en ligne sur GitHub Pages, à chaque changement sur main.
+# Réglage à faire une fois : Settings, Pages, Source, « GitHub Actions ».
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: [docs/**, .github/workflows/site.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    # Rien n'est mis en ligne tant que le dépôt est privé.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - id: pages
+        uses: actions/deploy-pages@v5

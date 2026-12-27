@@ -2,13 +2,32 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Loba, vos animés en français</title>
+<title>Loba, vos animés en français : sous-titres lus à voix haute</title>
 <meta name="claude:search" content="Site de présentation et de téléchargement de Loba, une application qui lit les sous-titres français des animés à voix haute, avec une voix par personnage. On y trouve les fonctions, le mode d'emploi, la vie privée, la licence et les paquets à installer. Page sombre et bleu ciel, grandes lettres animées au défilement.">
-<meta name="description" content="Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Linux.">
+<meta name="description" content="Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Linux Mint, Ubuntu, Alpine et Android.">
+<link rel="canonical" href="https://like2300.github.io/loba-app/">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Loba">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://like2300.github.io/loba-app/">
+<meta property="og:title" content="Loba, vos animés en français : sous-titres lus à voix haute">
+<meta property="og:description" content="Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Linux Mint, Ubuntu, Alpine et Android.">
+<meta property="og:image" content="https://like2300.github.io/loba-app/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Loba lit les sous-titres d’un animé à voix haute">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Identifiant Google Analytics (G-…). Vide : aucune mesure et aucun bandeau. -->
+<meta name="mesure" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#62cdff">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="icone.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://like2300.github.io/loba-app/#site", "url": "https://like2300.github.io/loba-app/", "name": "Loba", "inLanguage": "fr"}, {"@type": "SoftwareApplication", "@id": "https://like2300.github.io/loba-app/#app", "name": "Loba", "url": "https://like2300.github.io/loba-app/", "description": "Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Linux Mint, Ubuntu, Alpine et Android.", "inLanguage": "fr", "applicationCategory": "MultimediaApplication", "operatingSystem": "Linux, Android 8+", "image": "https://like2300.github.io/loba-app/partage.jpg", "screenshot": ["https://like2300.github.io/loba-app/accueil.webp", "https://like2300.github.io/loba-app/lecteur.webp"], "downloadUrl": "https://like2300.github.io/loba-app/#telecharger", "license": "https://github.com/like2300/loba-app/blob/main/LICENSE", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "like2300", "url": "https://github.com/like2300"}}, {"@type": "VideoObject", "name": "Une scène de Sintel lue en français par Loba", "description": "Loba lit les sous-titres français du court-métrage Sintel, avec une voix par personnage.", "thumbnailUrl": "https://like2300.github.io/loba-app/sintel.webp", "contentUrl": "https://like2300.github.io/loba-app/sintel-loba.mp4", "uploadDate": "2026-12-27T12:00:00+01:00", "duration": "PT51S", "inLanguage": "fr"}]}</script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -41,7 +60,7 @@
       <a class="credit" href="#films">Sol Levante, Production I.G</a>
     </figure>
     <p class="legende"><b>Loba</b> lit les sous-titres d’une vidéo à voix haute, par-dessus le japonais. Chaque personnage a sa voix. L’application est gratuite.</p>
-    <p class="actions"><a class="bouton" href="#telecharger">Télécharger Loba</a><a class="lien" href="#projet">Voir le projet</a></p>
+    <p class="actions"><a class="bouton" id="direct" href="#telecharger">Télécharger Loba</a><a class="lien" href="#projet">Voir le projet</a></p>
   </div>
 </section>
 
@@ -147,7 +166,7 @@
 
 <section class="partie" id="donnees">
   <h2>Vos données</h2>
-  <p class="texte">Loba n’a pas de compte, pas de publicité et pas de mesure d’audience.</p>
+  <p class="texte">L’application Loba n’a pas de compte, pas de publicité et pas de mesure d’audience.</p>
   <div class="deux">
     <div><h3>Reste sur votre appareil</h3><ul><li>Vos vidéos et votre historique</li><li>Vos animés et les voix gardées</li><li>Vos clés, dans un fichier lisible par vous seul, mais non chiffré</li></ul></div>
     <div><h3>Part sur Internet</h3><ul><li>Vers les fournisseurs de vos clés : le texte des sous-titres et, selon le cas, le son japonais ou des images de la zone choisie</li><li>Vers AniList : le nom de l’animé, pour la cover</li><li>Vers GitHub : les voix locales et la recherche de mises à jour</li></ul></div>
@@ -172,19 +191,20 @@
   <p class="texte" id="version">Version 0.5.0. Gratuit, pour un usage personnel. Il faut aussi une clé d’IA.</p>
   <div class="paquets">
     <article class="premier"><h3>Linux Mint, Ubuntu</h3><p>Paquet .deb, 64 bits, 20 Mo. Linux Mint 21 ou 22, Ubuntu 22.04 ou plus récent.</p>
-      <a class="bouton" data-fichier="_amd64.deb" href="https://github.com/like2300/loba-app/releases/latest">Télécharger le .deb</a></article>
+      <a class="bouton" data-fichier="deb" href="https://github.com/like2300/loba-app/releases/latest">Télécharger le .deb</a></article>
     <article><h3>Alpine Linux</h3><p>Paquet .apk pour Alpine 3.25, 64 bits, 12 Mo. Version d’essai.</p>
-      <a class="bouton" data-fichier="-r0.apk" data-attente aria-disabled="true">Bientôt disponible</a></article>
+      <a class="bouton" data-fichier="alpine" data-attente aria-disabled="true">Bientôt disponible</a></article>
     <article><h3>Android</h3><p>Android 8 ou plus récent, 64 bits, 37 Mo. Version d’essai.</p>
-      <a class="bouton" data-fichier="_android.apk" data-attente aria-disabled="true">Bientôt disponible</a></article>
+      <a class="bouton" data-fichier="android" data-attente aria-disabled="true">Bientôt disponible</a></article>
   </div>
   <div class="deux">
     <div><h3>Installer sur Linux Mint</h3><ol><li>Téléchargez le fichier .deb.</li><li>Ouvrez un terminal dans le dossier du fichier.</li><li>Lancez cette commande :</li></ol>
       <div class="code"><code id="cmd">sudo apt install ./loba_0.5.0_amd64.deb</code><button type="button" id="copier">Copier</button></div>
       <p>Loba est ensuite dans le menu, partie « Son et vidéo ». Il vous prévient quand une nouvelle version existe.</p></div>
-    <div><h3>Installer sur Alpine Linux</h3><div class="code"><code>sudo apk add --allow-untrusted ./loba-0.5.0-r0.apk</code></div>
-      <h3>Vérifier le fichier .deb</h3><p>Lancez <code>sha256sum</code> sur le fichier. Pour la version 0.5.0, le résultat est :</p>
-      <p><code class="somme">14797c87e187e96207c1043c39a8c12062d7584fb3978a377890dcbbce97b102</code></p></div>
+    <div><h3>Installer sur Android</h3><ol><li>Téléchargez le fichier .apk sur le téléphone, puis ouvrez-le.</li><li>Si Android le demande, autorisez l’installation depuis cette source.</li><li>Touchez « Installer ».</li></ol>
+      <h3>Installer sur Alpine Linux</h3><div class="code"><code id="cmd-alpine">sudo apk add --allow-untrusted ./loba-0.5.0-r0.apk</code></div>
+      <h3>Vérifier le fichier .deb</h3><p>Lancez <code>sha256sum</code> sur le fichier. Pour la version <span id="somme-version">0.5.0</span>, le résultat est :</p>
+      <p><code class="somme" id="somme">14797c87e187e96207c1043c39a8c12062d7584fb3978a377890dcbbce97b102</code></p></div>
   </div>
 </section>
 
@@ -259,9 +279,13 @@
 <footer>
   <svg class="bouche" aria-hidden="true"><use href="#bouche"/></svg>
   <div><p><b>Loba</b>, par <a href="https://github.com/like2300">like2300</a>. <a href="https://github.com/like2300/loba-app">Code sur GitHub</a>. <a href="https://github.com/like2300/loba-app/issues">Signaler un problème</a>.</p>
-  <p class="petit">Ce site n’utilise ni cookie ni mesure d’audience. Il demande à GitHub le numéro de la dernière version. Les animés appartiennent à leurs ayants droit.</p></div>
+  <p class="petit"><span id="info-mesure">Ce site n’utilise ni cookie ni mesure d’audience.</span> Il demande à GitHub le numéro de la dernière version. Les animés appartiennent à leurs ayants droit.</p></div>
   <a class="slint" href="https://slint.dev"><img src="made-with-slint.svg" width="212" height="97" alt="Made with Slint"></a>
 </footer>
+<div class="accord" id="accord" role="region" aria-label="Mesure d’audience" hidden>
+  <p>Avec votre accord, Google Analytics compte les visites avec des cookies. Google reçoit ces données.</p>
+  <button type="button" data-accord="non">Refuser</button><button type="button" data-accord="oui">Accepter</button>
+</div>
 <script src="site.js"></script>
 </body>
 </html>

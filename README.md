@@ -141,7 +141,9 @@ Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_mode
 ## Site
 
 Le site de présentation est dans `docs/`, sans étape de fabrication. Pour le voir : `python3 -m http.server -d docs`.
-GitHub Pages le publie avec le réglage « Deploy from a branch », branche `main`, dossier `/docs`.
+L'action `.github/workflows/site.yml` le met en ligne sur https://like2300.github.io/loba-app/ à chaque changement sur `main`,
+quand le dépôt est public. À régler une fois : « Settings », « Pages », « Source », « GitHub Actions ».
+Google Analytics : mettre l'identifiant `G-…` dans la balise `mesure` de `docs/index.html`. Vide, le site ne mesure rien.
 Les boutons prennent les fichiers de la dernière version publiée. Le texte de la licence est copié de `LICENSE`.
 
 ## Licences
