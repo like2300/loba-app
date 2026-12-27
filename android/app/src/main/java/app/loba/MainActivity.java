@@ -144,7 +144,10 @@ public final class MainActivity extends NativeActivity {
                 ? Manifest.permission.READ_MEDIA_VIDEO
                 : Manifest.permission.READ_EXTERNAL_STORAGE;
         if (isVideo(extensions)) {
-            missing.add(read);
+            // Le Play Store réserve l'accès aux vidéos à d'autres apps. Loba copie alors la vidéo choisie.
+            if (!BuildConfig.PLAY || Build.VERSION.SDK_INT <= 32) {
+                missing.add(read);
+            }
             if (Build.VERSION.SDK_INT <= 29) {
                 missing.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
             }

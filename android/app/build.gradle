@@ -15,6 +15,12 @@ android {
         targetSdk 36
         versionCode version[1].toInteger() * 10000 + version[2].toInteger() * 100 + version[3].toInteger()
         versionName "${version[1]}.${version[2]}.${version[3]}"
+        // Version du Play Store : voir compiler.sh.
+        buildConfigField 'boolean', 'PLAY', System.getenv('LOBA_PLAY') ? 'true' : 'false'
+    }
+    buildFeatures { buildConfig true }
+    if (System.getenv('LOBA_PLAY')) {
+        sourceSets.release.manifest.srcFile 'src/play/AndroidManifest.xml'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

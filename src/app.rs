@@ -185,11 +185,11 @@ pub fn run(video: Option<PathBuf>) -> Result<()> {
     app.set_version(env!("CARGO_PKG_VERSION").into());
     // Essaie sur un ordinateur le comportement d'un écran tactile.
     app.global::<Layout>().set_touch(cfg!(target_os = "android") || std::env::var_os("LOBA_TACTILE").is_some());
-    let page = |source| {
+    let page = |source: &str| {
         let lines = text::paragraphs(source).into_iter();
         ModelRc::new(VecModel::from_iter(lines.map(|(text, heading)| Paragraph { text: text.into(), heading })))
     };
-    app.set_about_text(page(text::ABOUT));
+    app.set_about_text(page(&if update::PLAY { text::ABOUT.replace(text::ABOUT_UPDATE, "") } else { text::ABOUT.to_string() }));
     app.set_terms_text(page(text::TERMS));
 
     match Config::load() {
@@ -1487,7 +1487,7 @@ fn tell(app: &App, text: &str) {
 
 /// Cherche une nouvelle version. Sans Internet, Loba ne dit rien : il réessaie au prochain démarrage.
 fn look_for_update(app: &App) {
-    if !state().borrow().config.check_updates {
+    if update::PLAY || !state().borrow().config.check_updates {
         return;
     }
     let weak = app.as_weak();
