@@ -137,3 +137,5 @@ footer>svg{width:76px;height:54px}footer>div{flex:1 1 320px}footer p{margin:0 0 
 .accord[hidden]{display:none}.accord p{flex:1 1 100%;margin:0;font-size:15px}
 .accord button{flex:1;min-height:44px;border:0;border-radius:99px;background:var(--sur);color:#fff;font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
 #choix{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+.texte-long{max-width:760px;margin:0 auto;padding:110px clamp(16px,3vw,28px) 90px;background:none}
+.texte-long h1{padding:0;margin-top:0;font-size:clamp(40px,6vw,68px);margin-bottom:26px}.texte-long h2{font-size:clamp(27px,3.4vw,36px);margin:52px 0 14px}.texte-long h3{margin-top:24px}.texte-long li{margin:6px 0}
