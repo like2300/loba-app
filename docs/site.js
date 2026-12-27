@@ -100,7 +100,7 @@ fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r =
     active(a, f.browser_download_url, `Télécharger le ${f.name.slice(f.name.lastIndexOf('.'))}`);
     if (type === 'deb') {
       $('#cmd').textContent = `sudo apt install ./${f.name}`;
-      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; }
+      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; $('#verifier').hidden = false; }
     }
     if (type === 'alpine') $('#cmd-alpine').textContent = `sudo apk add --allow-untrusted ./${f.name}`;
   });

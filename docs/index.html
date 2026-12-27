@@ -188,7 +188,7 @@
 
 <section class="partie bleue" id="telecharger">
   <h2>Télécharger Loba</h2>
-  <p class="texte" id="version">Version 0.5.0. Gratuit, pour un usage personnel. Il faut aussi une clé d’IA.</p>
+  <p class="texte" id="version">Version 0.5.1. Gratuit, pour un usage personnel. Il faut aussi une clé d’IA.</p>
   <div class="paquets">
     <article class="premier"><h3>Windows</h3><p>Installateur .exe, 64 bits. Windows 10 ou 11. FFmpeg est compris.</p>
       <a class="bouton" data-fichier="windows" data-attente aria-disabled="true">Bientôt disponible</a></article>
@@ -202,12 +202,12 @@
   <div class="deux">
     <div><h3>Installer sur Windows</h3><ol><li>Ouvrez le fichier .exe téléchargé.</li><li>Windows peut afficher « Windows a protégé votre ordinateur », car l’installateur n’a pas de signature payante. Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».</li><li>Suivez les étapes.</li></ol>
       <h3>Installer sur Linux Mint</h3><ol><li>Téléchargez le fichier .deb.</li><li>Ouvrez un terminal dans le dossier du fichier.</li><li>Lancez cette commande :</li></ol>
-      <div class="code"><code id="cmd">sudo apt install ./loba_0.5.0_amd64.deb</code><button type="button" id="copier">Copier</button></div>
+      <div class="code"><code id="cmd">sudo apt install ./loba_0.5.1_amd64.deb</code><button type="button" id="copier">Copier</button></div>
       <p>Loba est ensuite dans le menu, partie « Son et vidéo ». Il vous prévient quand une nouvelle version existe.</p></div>
     <div><h3>Installer sur Android</h3><ol><li>Téléchargez le fichier .apk sur le téléphone, puis ouvrez-le.</li><li>Si Android le demande, autorisez l’installation depuis cette source.</li><li>Touchez « Installer ».</li></ol>
-      <h3>Installer sur Alpine Linux</h3><div class="code"><code id="cmd-alpine">sudo apk add --allow-untrusted ./loba-0.5.0-r0.apk</code></div>
-      <h3>Vérifier le fichier .deb</h3><p>Lancez <code>sha256sum</code> sur le fichier. Pour la version <span id="somme-version">0.5.0</span>, le résultat est :</p>
-      <p><code class="somme" id="somme">14797c87e187e96207c1043c39a8c12062d7584fb3978a377890dcbbce97b102</code></p></div>
+      <h3>Installer sur Alpine Linux</h3><div class="code"><code id="cmd-alpine">sudo apk add --allow-untrusted ./loba_0.5.1_alpine.apk</code></div>
+      <div id="verifier" hidden><h3 class="suite">Vérifier le fichier .deb</h3><p>Lancez <code>sha256sum</code> sur le fichier. Pour la version <span id="somme-version">0.5.1</span>, le résultat est :</p>
+      <p><code class="somme" id="somme"></code></p></div></div>
   </div>
 </section>
 
