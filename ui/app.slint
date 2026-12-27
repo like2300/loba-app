@@ -190,14 +190,18 @@ export component App inherits Window {
     in property <image> series-glow;
     in property <string> version;
     in property <[Paragraph]> about-text;
+    callback open-licences();
     in property <[Paragraph]> terms-text;
 
     function measure() {
         Layout.phone = root.width < 700px;
         Layout.rail = root.width < 1000px;
+        Layout.safe-top = root.safe-area-insets.top;
+        Layout.safe-bottom = root.safe-area-insets.bottom;
     }
     init => { root.measure(); }
     changed width => { root.measure(); }
+    changed safe-area-insets => { root.measure(); }
 
     changed page => {
         if (root.page != Page.watch) { keys.focus(); }
@@ -333,6 +337,7 @@ export component App inherits Window {
                     text: root.page == Page.about ? root.about-text : root.terms-text;
                     version: root.page == Page.about ? root.version : "";
                     back => { root.navigate(Page.settings); }
+                    licences => { root.open-licences(); }
                 }
                 if root.page == Page.work && !Layout.pip: WorkPage {
                     width: 100%;
@@ -481,6 +486,13 @@ export component App inherits Window {
         toggle-lock => { root.toggle-series-lock(); }
         remove => { root.remove-series(); }
         close => { root.dialog = Dialog.none; }
+    }
+
+    // Les pages défilent sous la barre d'état du téléphone : ce fond garde l'heure lisible.
+    if root.page != Page.watch && !Layout.pip: Rectangle {
+        y: 0;
+        height: Layout.safe-top;
+        background: Theme.background;
     }
 
     if root.dialog == Dialog.unlock || root.dialog == Dialog.new-password: PasswordDialog {

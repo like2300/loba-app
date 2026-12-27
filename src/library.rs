@@ -62,7 +62,7 @@ pub struct Episode {
 }
 
 fn dir() -> PathBuf {
-    dirs::data_dir().unwrap_or_else(|| ".".into()).join("loba")
+    crate::platform::data_dir()
 }
 
 pub fn file() -> PathBuf {
@@ -413,7 +413,7 @@ pub fn thumb_file(episode: &str) -> PathBuf {
 }
 
 /// Garde une image recadrée, en RVB brut : elle s'affiche ensuite sans décodage.
-fn store(source: &Path, at: Option<f64>, (w, h): (u32, u32), target: &Path) -> Result<()> {
+pub fn store(source: &Path, at: Option<f64>, (w, h): (u32, u32), target: &Path) -> Result<()> {
     let mut cmd = ffmpeg();
     if let Some(at) = at {
         cmd.args(["-ss", &format!("{at:.2}")]);

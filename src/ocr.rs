@@ -28,7 +28,7 @@ const FPS: f64 = 5.0;
 const PER_SHEET: usize = 8;
 const SHEETS_PER_CALL: usize = 6;
 
-struct Segment {
+pub struct Segment {
     start: f64,
     end: f64,
     image: Vec<u8>,
@@ -164,7 +164,7 @@ fn recognise_all(segments: Vec<Segment>, w: usize, h: usize, ai: &Ai, task: &Tas
     Ok(cues)
 }
 
-fn find_segments(media: &Media, area: Area, task: &Task) -> Result<(Vec<Segment>, usize, usize)> {
+pub fn find_segments(media: &Media, area: Area, task: &Task) -> Result<(Vec<Segment>, usize, usize)> {
     let even = |v: f64, max: u32| ((v * max as f64 / 2.0).round() as u32 * 2).min(max / 2 * 2);
     let (cw, ch) = (even(area.w, media.width).max(16), even(area.h, media.height).max(16));
     let (cx, cy) = (

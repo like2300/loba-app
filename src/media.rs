@@ -59,7 +59,7 @@ pub struct Media {
 
 impl Media {
     pub fn open(path: &Path) -> Result<Self> {
-        let out = Command::new("ffprobe")
+        let out = crate::platform::tool("ffprobe")
             .args(["-v", "error", "-of", "json", "-show_format", "-show_streams", "-show_chapters"])
             .arg(input(path))
             .output()
@@ -194,7 +194,7 @@ pub fn input(path: &Path) -> std::ffi::OsString {
 }
 
 pub fn ffmpeg() -> Command {
-    let mut c = Command::new("ffmpeg");
+    let mut c = crate::platform::tool("ffmpeg");
     c.args(["-hide_banner", "-nostdin", "-v", "error"]).stdin(Stdio::null());
     c
 }
