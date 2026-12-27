@@ -27,8 +27,8 @@
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Changer ?v= à chaque modification du style ou des scripts : le navigateur garde les anciens 10 minutes. -->
-<link rel="stylesheet" href="style.css?v=17">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://like2300.github.io/loba-app/#site", "url": "https://like2300.github.io/loba-app/", "name": "Loba", "inLanguage": "fr"}, {"@type": "SoftwareApplication", "@id": "https://like2300.github.io/loba-app/#app", "name": "Loba", "url": "https://like2300.github.io/loba-app/", "description": "Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Windows, Linux et Android.", "inLanguage": "fr", "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows 10, Windows 11, Linux, Android 8+", "image": "https://like2300.github.io/loba-app/partage.jpg", "screenshot": ["https://like2300.github.io/loba-app/accueil.webp", "https://like2300.github.io/loba-app/lecteur.webp"], "downloadUrl": "https://like2300.github.io/loba-app/#telecharger", "license": "https://github.com/like2300/loba-app/blob/main/LICENSE", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "like2300", "url": "https://github.com/like2300"}}, {"@type": "VideoObject", "name": "Loba, la vidéo d’introduction", "description": "Loba lit les sous-titres des animés à voix haute, en français. Son nom veut dire « parler » en lingala.", "thumbnailUrl": "https://like2300.github.io/loba-app/loba-intro.jpg", "contentUrl": "https://like2300.github.io/loba-app/loba-intro.mp4", "uploadDate": "2026-12-27T19:30:00+01:00", "duration": "PT1M27S", "inLanguage": "fr"}]}</script>
+<link rel="stylesheet" href="style.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://like2300.github.io/loba-app/#site", "url": "https://like2300.github.io/loba-app/", "name": "Loba", "inLanguage": "fr"}, {"@type": "SoftwareApplication", "@id": "https://like2300.github.io/loba-app/#app", "name": "Loba", "url": "https://like2300.github.io/loba-app/", "description": "Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Windows, Linux et Android.", "inLanguage": "fr", "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows 10, Windows 11, Linux, Android 8+", "image": "https://like2300.github.io/loba-app/partage.jpg", "screenshot": ["https://like2300.github.io/loba-app/accueil.webp", "https://like2300.github.io/loba-app/lecteur.webp"], "downloadUrl": "https://like2300.github.io/loba-app/#telecharger", "license": "https://github.com/like2300/loba-app/blob/main/LICENSE", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "like2300", "url": "https://github.com/like2300"}}, {"@type": "VideoObject", "name": "Loba, la vidéo d’introduction", "description": "Loba lit les sous-titres des animés à voix haute, en français. Son nom veut dire « parler » en lingala.", "thumbnailUrl": "https://like2300.github.io/loba-app/loba-intro.jpg", "uploadDate": "2026-12-27T19:30:00+01:00", "duration": "PT1M27S", "inLanguage": "fr", "embedUrl": "https://www.youtube.com/embed/M-OjvYpJQKY"}, {"@type": "VideoObject", "name": "Créer une clé API Gemini et l’ajouter dans Loba", "description": "Tutoriel : créer une clé sur Google AI Studio, la copier, puis l’ajouter dans Loba.", "thumbnailUrl": "https://like2300.github.io/loba-app/tuto-cle.webp", "embedUrl": "https://www.youtube.com/embed/-havQkMNvnY", "uploadDate": "2026-12-27T20:50:00+01:00", "duration": "PT1M43S", "inLanguage": "fr"}, {"@type": "VideoObject", "name": "Traduire un animé en français avec Loba", "description": "Tutoriel : déposer une vidéo, trouver les personnages, choisir les voix et créer la version française.", "thumbnailUrl": "https://like2300.github.io/loba-app/tuto-traduire.webp", "embedUrl": "https://www.youtube.com/embed/2HBkFeZFIwU", "uploadDate": "2026-12-27T20:50:00+01:00", "duration": "PT2M32S", "inLanguage": "fr"}]}</script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -45,7 +45,7 @@
   <a class="pilule" href="#telecharger">Télécharger</a>
 </header>
 <nav class="bas" aria-label="Parties de la page">
-  <a href="#projet">Projet</a><a href="#fonctions">Fonctions</a><a href="#donnees">Données</a><a href="#licence">Licence</a><a href="#telecharger">Installer</a>
+  <a href="#tutoriels">Tutos</a><a href="#projet">Projet</a><a href="#fonctions">Fonctions</a><a href="#donnees">Données</a><a href="#licence">Licence</a><a href="#telecharger">Installer</a>
 </nav>
 
 <main id="contenu">
@@ -69,11 +69,20 @@
   <h2>Découvrez Loba</h2>
   <p class="texte">Pourquoi cette application existe, ce que son nom veut dire, et comment elle parle. 1 min 27.</p>
   <figure class="demo">
-    <div class="lecteur" data-titre="Loba, la vidéo d’introduction">
-      <video controls playsinline preload="metadata" poster="loba-intro.jpg" src="loba-intro.mp4"><track kind="subtitles" srclang="fr" label="Français" src="loba-intro.vtt"></video>
-    </div>
+    <a class="youtube" data-yt="M-OjvYpJQKY" href="https://youtu.be/M-OjvYpJQKY" aria-label="Lire la vidéo : Loba, la vidéo d’introduction"><img src="loba-intro.jpg" width="1280" height="720" alt="Le logo de Loba sur un ciel noir"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></a>
     <figcaption class="sources">Extraits recadrés et modifiés : « Sol Levante », Production I.G et Netflix, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>. « Sintel », © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>. <a href="#films">Tous les films montrés</a></figcaption>
   </figure>
+</section>
+
+<section class="partie" id="tutoriels">
+  <h2>Tutoriels <sup>2</sup></h2>
+  <p class="texte">Deux vidéos courtes montrent chaque étape. Commencez par la clé. YouTube reçoit vos données seulement quand vous lancez une vidéo.</p>
+  <div class="deux videos">
+    <figure><a class="youtube" data-yt="-havQkMNvnY" href="https://youtu.be/-havQkMNvnY" aria-label="Lire la vidéo : créer et ajouter votre clé"><img src="tuto-cle.webp" width="960" height="540" loading="lazy" alt="Tutoriel 1 sur 2 : créer et ajouter votre clé"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></a>
+      <figcaption><b>1. Créer et ajouter votre clé, 1 min 43</b> Créez la clé sur Google AI Studio, puis collez-la dans Loba.</figcaption></figure>
+    <figure><a class="youtube" data-yt="2HBkFeZFIwU" href="https://youtu.be/2HBkFeZFIwU" aria-label="Lire la vidéo : traduire une vidéo, du début à la fin"><img src="tuto-traduire.webp" width="960" height="540" loading="lazy" alt="Tutoriel 2 sur 2 : traduire une vidéo, du début à la fin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></a>
+      <figcaption><b>2. Traduire une vidéo, 2 min 32</b> Déposez la vidéo, choisissez les voix, utilisez les voix locales et regardez le résultat. Extrait modifié de « Sintel », © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>.</figcaption></figure>
+  </div>
 </section>
 
 <section class="chute" aria-labelledby="chute-t">
@@ -99,7 +108,7 @@
     <p>Les voix sont créées par une IA. Ce ne sont pas des acteurs. Les traductions et les noms des personnages peuvent contenir des erreurs.</p>
   </div>
   <ol class="etapes">
-    <li><b>Ajoutez une clé d’IA</b>Créez une clé chez Google ou Mistral, puis collez-la dans les réglages. C’est à faire une seule fois.</li>
+    <li><b>Ajoutez une clé d’IA</b>Créez une clé chez Google ou Mistral, puis collez-la dans les réglages. C’est à faire une seule fois. <a href="#tutoriels">Voir le tutoriel</a></li>
     <li><b>Déposez la vidéo</b>Formats MKV, MP4, WebM, AVI et MOV. Loba lit le nom de l’animé et cherche sa cover.</li>
     <li><b>Vérifiez le texte et les voix</b>Loba propose des sous-titres et des voix. Un personnage connu garde sa voix.</li>
     <li><b>Créez la version française</b>Vous pouvez quitter la page : le travail continue dans l’application.</li>
@@ -282,14 +291,13 @@
 <footer>
   <svg class="bouche" aria-hidden="true"><use href="#bouche"/></svg>
   <div><p><b>Loba</b>, par <a href="https://github.com/like2300">like2300</a>. <a href="https://github.com/like2300/loba-app">Code sur GitHub</a>. <a href="https://github.com/like2300/loba-app/issues">Signaler un problème</a>. <a href="confidentialite.html">Confidentialité</a>.</p>
-  <p class="petit"><span id="info-mesure">Ce site n’utilise ni cookie ni mesure d’audience.</span> Il demande à GitHub le numéro de la dernière version. Les animés appartiennent à leurs ayants droit.</p></div>
+  <p class="petit"><span id="info-mesure">Ce site n’utilise ni cookie ni mesure d’audience.</span> Il demande à GitHub le numéro de la dernière version. Les vidéos viennent de YouTube, seulement quand vous les lancez. Les animés appartiennent à leurs ayants droit.</p></div>
   <a class="slint" href="https://slint.dev"><img src="made-with-slint.svg" width="212" height="97" alt="Made with Slint"></a>
 </footer>
 <div class="accord" id="accord" role="region" aria-label="Mesure d’audience" hidden>
   <p>Avec votre accord, Google Analytics compte les visites avec des cookies. Google reçoit ces données.</p>
   <button type="button" data-accord="non">Refuser</button><button type="button" data-accord="oui">Accepter</button>
 </div>
-<script src="lecteur.js?v=17"></script>
-<script src="site.js?v=17"></script>
+<script src="site.js?v=18"></script>
 </body>
 </html>

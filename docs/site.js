@@ -99,6 +99,22 @@ fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r =
   boutonHaut();
 }).catch(() => {});
 
+// Vidéos : rien n'est chargé de YouTube avant le clic. Sans JavaScript, le lien ouvre YouTube.
+document.querySelectorAll('.youtube').forEach(lien => lien.addEventListener('click', e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const boite = document.createElement('div'), film = document.createElement('iframe');
+  boite.className = 'youtube';
+  film.src = `https://www.youtube-nocookie.com/embed/${lien.dataset.yt}?autoplay=1&rel=0&hl=fr`;
+  film.title = lien.getAttribute('aria-label').replace('Lire la vidéo : ', '');
+  film.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  film.allowFullscreen = true;
+  film.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuse la lecture sans l'adresse du site.
+  boite.append(film);
+  lien.replaceWith(boite);
+  film.focus();
+}));
+
 // Google Analytics : rien n'est chargé avant l'accord du visiteur.
 const mesure = $('meta[name=mesure]').content, accord = $('#accord');
 if (mesure) {
