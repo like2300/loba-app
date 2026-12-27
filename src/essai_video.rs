@@ -85,7 +85,7 @@ fn every_command_works() {
     assert_eq!(Media::open(&output).unwrap().subs[0].codec, "subrip");
 
     // Covers dans les formats courants.
-    for format in ["png", "jpg", "webp", "avif"] {
+    for format in ["png", "jpg", "webp"] {
         let image = dir.join(format!("cover.{format}"));
         let done = Command::new("ffmpeg")
             .args(["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=400x600:d=1", "-frames:v", "1"])
@@ -94,6 +94,19 @@ fn every_command_works() {
             .unwrap();
         assert!(done.success(), "{format}");
         library::store(&image, None, library::COVER, &dir.join("cover")).unwrap_or_else(|e| panic!("{format} : {e:#}"));
+    }
+
+    // Le FFmpeg 4.4 de Linux Mint 21 ne lit pas l'AVIF : Loba doit alors le dire.
+    let avif = dir.join("cover.avif");
+    std::fs::write(&avif, include_bytes!("../tests/images/cover.avif")).unwrap();
+    let list = Command::new("ffmpeg").args(["-v", "error", "-muxers"]).output().unwrap();
+    let recent = String::from_utf8_lossy(&list.stdout).contains(" avif ");
+    match library::store(&avif, None, library::COVER, &dir.join("cover")) {
+        Ok(()) => {}
+        Err(e) => {
+            assert!(!recent && std::env::var_os("LOBA_BIN").is_none(), "avif : {e:#}");
+            assert!(e.to_string().contains("n'est pas lisible"), "{e:#}");
+        }
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
