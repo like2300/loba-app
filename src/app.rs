@@ -249,8 +249,10 @@ fn accept_drops(app: &App) {
     // La fenêtre système n'existe qu'après le démarrage de la boucle.
     let _ = slint::spawn_local(async move {
         let Some(app) = window.upgrade() else { return };
-        if app.window().winit_window().await.is_err() {
-            return;
+        let Ok(system) = app.window().winit_window().await else { return };
+        // La barre de titre de Windows suit les couleurs de Loba, même si Windows est en clair.
+        if cfg!(windows) {
+            system.set_theme(Some(slint::winit_030::winit::window::Theme::Dark));
         }
         app.window().on_winit_window_event(move |_, event| {
             let Some(app) = weak.upgrade() else { return EventResult::Propagate };

@@ -124,15 +124,6 @@ jobs:
         run: ./paquet/windows/essai.ps1
         env:
           LOBA_BIN: ''
-      # TEMPORAIRE : captures réduites dans le journal, pour les relire à distance.
-      - if: always()
-        shell: bash
-        run: |
-          mkdir -p target/captures && cd target/captures
-          for f in *.png; do
-            ffmpeg -v error -y -i "$f" -vf scale=900:-2 -q:v 6 "${f%.png}.jpg" && echo "IMAGE $f" && base64 -w 0 "${f%.png}.jpg" | fold -w 8000 | sed 's/^/B64 /'
-            echo; rm -f "${f%.png}.jpg"
-          done
       - if: always()
         uses: actions/upload-artifact@v7
         with:
