@@ -138,6 +138,12 @@ Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_mode
 1. Changez `version` dans `Cargo.toml`, puis lancez `cargo build` pour mettre `Cargo.lock` à jour.
 2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il publie la version.
 
+## Site
+
+Le site de présentation est dans `docs/`, sans étape de fabrication. Pour le voir : `python3 -m http.server -d docs`.
+GitHub Pages le publie avec le réglage « Deploy from a branch », branche `main`, dossier `/docs`.
+Les boutons prennent les fichiers de la dernière version publiée. Le texte de la licence est copié de `LICENSE`.
+
 ## Licences
 
 Loba a sa propre licence : usage personnel et local seulement. Elle interdit de publier en ligne les vidéos

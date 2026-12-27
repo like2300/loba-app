@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Loba, vos animés en français</title>
+<meta name="claude:search" content="Site de présentation et de téléchargement de Loba, une application qui lit les sous-titres français des animés à voix haute, avec une voix par personnage. On y trouve les fonctions, le mode d'emploi, la vie privée, la licence et les paquets à installer. Page sombre et bleu ciel, grandes lettres animées au défilement.">
+<meta name="description" content="Loba lit les sous-titres de vos animés à voix haute, en français, avec une voix par personnage. Application gratuite pour Linux.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#62cdff">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bouche" viewBox="98 146 316 224"><path fill="var(--b1,#fff)" d="M136 150H376A34 34 0 0 1 410 184C410 288 344 366 256 366S102 288 102 184A34 34 0 0 1 136 150Z"/><path fill="var(--b2,#62cdff)" d="M161.26 329.69A104 88 0 0 1 350.74 329.69C324.99 352.67 292.37 366 256 366C219.63 366 187.01 352.67 161.26 329.69Z"/></symbol>
+  <symbol id="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+    
+    <circle cx="560" cy="170" r="92" fill="var(--lune)"/>
+    <path d="M0 290C90 235 150 250 230 285S400 330 500 270 690 225 800 285V500H0Z" fill="var(--c3)"/>
+    <path d="M0 345C120 310 210 365 330 350S560 300 660 335 760 350 800 335V500H0Z" fill="var(--c4)"/>
+    <path d="M0 425C140 380 260 420 380 432S640 390 800 430V500H0Z" fill="var(--c5)"/>
+  </symbol>
+</svg>
+
+<div class="cadre" aria-hidden="true"></div>
+<div class="point" aria-hidden="true"></div>
+
+<header class="haut">
+  <a class="marque" href="#contenu" aria-label="Loba, haut de la page"><svg><use href="#bouche"/></svg><b>Loba</b></a>
+  <a class="pilule" href="#telecharger">Télécharger</a>
+</header>
+<nav class="bas" aria-label="Parties de la page">
+  <a href="#projet">Projet</a><a href="#fonctions">Fonctions</a><a href="#donnees">Données</a><a href="#licence">Licence</a><a href="#telecharger">Installer</a>
+</nav>
+
+<main id="contenu">
+<section class="accueil">
+  <div class="gauche">
+    <div class="tuile parle" aria-hidden="true"><svg class="bouche"><use href="#bouche"/></svg></div>
+    <h1>Vos animés, en français</h1>
+  </div>
+  <div class="droite">
+    <figure class="tuile film rouge">
+      <svg class="fond" aria-hidden="true"><use href="#scene"/></svg>
+      <p class="st" id="soustitre" aria-label="Exemple de sous-titre lu par Loba"><span>Attends-moi, Kenji !</span></p>
+    </figure>
+    <p class="legende"><b>Loba</b> lit les sous-titres d’une vidéo à voix haute, par-dessus le japonais. Chaque personnage a sa voix. L’application est gratuite.</p>
+    <p class="actions"><a class="bouton" href="#telecharger">Télécharger Loba</a><a class="lien" href="#projet">Voir le projet</a></p>
+  </div>
+</section>
+
+<section class="chute" aria-labelledby="chute-t">
+  <div class="colle">
+    <h2 id="chute-t" aria-label="Loba parle"><span aria-hidden="true"></span></h2>
+    <div class="vol" aria-hidden="true">
+      <i style="--x:14;--y:20;--r:-7;--v:1.25;--f:#ffdba8">Aiko, voix Leda</i>
+      <i style="--x:60;--y:14;--r:11;--v:1.7;--f:#62cdff">Kenji, voix Charon</i>
+      <i style="--x:26;--y:72;--r:9;--v:1.45;--f:#d2c5ff">Attends-moi, Kenji !</i>
+      <i style="--x:64;--y:76;--r:-9;--v:1.1;--f:#ffef90">Vendeur, voix locale</i>
+      <i style="--x:40;--y:88;--r:4;--v:2;--f:#fff">10 voix sans quota</i>
+    </div>
+    <p class="note">« Loba » veut dire « parler » en lingala.</p>
+  </div>
+</section>
+
+<section class="partie" id="projet">
+  <h2>Le projet</h2>
+  <div class="texte">
+    <p class="grand">Lire les sous-titres fatigue. On regarde le texte, et on perd l’image. Loba lit à votre place.</p>
+    <p>Déposez une vidéo. Loba trouve les sous-titres, donne une voix à chaque personnage et crée une version française. La vidéo d’origine ne change jamais.</p>
+    <p>Loba est écrit en Rust, avec une interface Slint. Il n’a pas besoin de carte graphique. Son code est public : chacun peut le lire et l’adapter pour son usage personnel.</p>
+    <p>Les voix sont créées par une IA. Ce ne sont pas des acteurs. Les traductions et les noms des personnages peuvent contenir des erreurs.</p>
+  </div>
+  <ol class="etapes">
+    <li><b>Ajoutez une clé d’IA</b>Créez une clé chez Google ou Mistral, puis collez-la dans les réglages. C’est à faire une seule fois.</li>
+    <li><b>Déposez la vidéo</b>Formats MKV, MP4, WebM, AVI et MOV. Loba lit le nom de l’animé et cherche sa cover.</li>
+    <li><b>Vérifiez le texte et les voix</b>Loba propose des sous-titres et des voix. Un personnage connu garde sa voix.</li>
+    <li><b>Créez la version française</b>Vous pouvez quitter la page : le travail continue dans l’application.</li>
+  </ol>
+</section>
+
+<section class="partie" id="fonctions">
+  <h2>Sous-titres et écoute <sup>4</sup></h2>
+  <p class="texte">Quatre sources possibles : un fichier, une piste de la vidéo, un texte dans l’image, ou la voix japonaise.</p>
+  <div class="trio">
+    <figure><div class="tuile violet"><svg class="fond" aria-hidden="true"><use href="#scene"/></svg><p class="st ocr"><span>On se retrouve ce soir.</span></p></div>
+      <figcaption><b>Texte dans l’image</b> Tracez un rectangle. Loba lit seulement cette zone.</figcaption></figure>
+    <figure><div class="tuile jaune ecoute" aria-hidden="true"><b lang="ja">待って！</b><div class="ondes"></div><b>Attends !</b></div>
+      <figcaption><b>Aucun sous-titre</b> L’IA écoute le japonais, le traduit et crée un fichier ASS que vous pouvez corriger.</figcaption></figure>
+    <figure><div class="tuile bleu fichiers" aria-hidden="true"><span>Épisode 02.mkv</span><span>Épisode 02.fr.ass</span><span>Épisode 02.srt</span></div>
+      <figcaption><b>Fichier ou piste</b> Loba lit le fichier placé à côté de la vidéo, ou une piste déjà dans la vidéo.</figcaption></figure>
+  </div>
+</section>
+
+<section class="partie">
+  <h2>Voix et personnages <sup>46</sup></h2>
+  <p class="texte">30 voix Gemini, 6 voix Mistral et 10 voix locales. Les personnages principaux ont une voix Gemini. Les voix locales sont calculées sur votre ordinateur, sans quota. Loba les télécharge une fois (130 Mo).</p>
+  <div class="trio">
+    <figure><div class="tuile trois" aria-hidden="true"><span style="--k:#ffdba8;--b1:#3a161c;--b2:#fff;--d:0s"><svg class="bouche"><use href="#bouche"/></svg>Aiko</span><span style="--k:#62cdff;--b1:#06222e;--b2:#fff;--d:.35s"><svg class="bouche"><use href="#bouche"/></svg>Kenji</span><span style="--k:#d2c5ff;--b1:#231a4d;--b2:#fff;--d:.7s"><svg class="bouche"><use href="#bouche"/></svg>Vendeur</span></div>
+      <figcaption><b>Une voix par personnage</b> Loba lit le nom dans le fichier, ou reconnaît qui parle. Vérifiez toujours la liste.</figcaption></figure>
+    <figure><div class="tuile carte sons"><b>Écouter une voix locale</b>
+      <button type="button" data-son="voix-1.mp3" id="son1"><i></i>Exemple 1</button>
+      <button type="button" data-son="voix-2.mp3" id="son2"><i></i>Exemple 2</button></div>
+      <figcaption><b>Voix locales</b> Créées par le modèle Supertonic 3. Elles servent surtout aux personnages secondaires.</figcaption></figure>
+    <figure><div class="tuile carte pistes" aria-hidden="true"><span style="--k:#62cdff">Français + ambiance</span><span style="--k:#ffdba8">Français seul</span><span style="--k:#d2c5ff">Japonais d’origine</span></div>
+      <figcaption><b>Trois pistes audio</b> La vidéo MKV finale contient les trois. Changez dans votre lecteur.</figcaption></figure>
+  </div>
+</section>
+
+<section class="partie">
+  <h2>Bibliothèque et lecteur</h2>
+  <p class="texte">Vos animés, vos épisodes et votre progression sont au même endroit. L’interface s’adapte au téléphone.</p>
+  <div class="trio app">
+    <figure><div class="tuile"><img src="accueil.webp" width="1280" height="800" loading="lazy" alt="Accueil de Loba : reprise de l’épisode en cours et derniers ajouts"></div>
+      <figcaption><b>Accueil</b> Reprenez l’épisode là où vous étiez. Les images montrées ici sont des exemples.</figcaption></figure>
+    <figure><div class="tuile tel"><img src="tel-animes.webp" width="388" height="842" loading="lazy" alt="Liste des animés sur un petit écran"></div>
+      <figcaption><b>Animés</b> Une cover, des vidéos et des voix gardées par animé.</figcaption></figure>
+    <figure><div class="tuile vert mini"><svg class="fond" aria-hidden="true"><use href="#scene"/></svg><div class="fen rouge" aria-hidden="true"><svg class="fond"><use href="#scene"/></svg></div></div>
+      <figcaption><b>Petite fenêtre</b> La vidéo reste au-dessus de vos autres fenêtres. Loba sait aussi passer les openings.</figcaption></figure>
+  </div>
+</section>
+
+<section class="partie" id="donnees">
+  <h2>Vos données</h2>
+  <p class="texte">Loba n’a pas de compte, pas de publicité et pas de mesure d’audience.</p>
+  <div class="deux">
+    <div><h3>Reste sur votre appareil</h3><ul><li>Vos vidéos et votre historique</li><li>Vos animés et les voix gardées</li><li>Vos clés, dans un fichier lisible par vous seul, mais non chiffré</li></ul></div>
+    <div><h3>Part sur Internet</h3><ul><li>Vers les fournisseurs de vos clés : le texte des sous-titres et, selon le cas, le son japonais ou des images de la zone choisie</li><li>Vers AniList : le nom de l’animé, pour la cover</li><li>Vers GitHub : les voix locales et la recherche de mises à jour</li></ul></div>
+  </div>
+  <h3 class="sous">Les clés d’IA</h3>
+  <p class="texte g">Il faut au moins une clé. Vous pouvez en ajouter plusieurs. Loba les essaie dans l’ordre. Quand un quota est fini, il prend la suivante. Avec une clé gratuite, un fournisseur peut utiliser vos données pour ses produits.</p>
+  <table class="cles">
+    <thead><tr><th scope="col">Fournisseur</th><th scope="col">Texte et images</th><th scope="col">Écoute</th><th scope="col">Voix</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Google Gemini</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+      <tr><th scope="row">Mistral</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+      <tr><th scope="row">OpenRouter</th><td>Oui</td><td>Non</td><td>Non</td></tr>
+      <tr><th scope="row">DeepSeek, Qwen, Z.ai</th><td>Oui</td><td>Non</td><td>Non</td></tr>
+      <tr><th scope="row">Voix locales, sans quota</th><td>Non</td><td>Non</td><td>Oui</td></tr>
+    </tbody>
+  </table>
+  <p class="avis"><b>Google Gemini en Europe.</b> Dans l’Espace économique européen, en Suisse et au Royaume-Uni, Google demande un projet avec facturation active. Il faut avoir 18 ans. Lisez les <a href="https://ai.google.dev/gemini-api/terms">conditions de Google</a>.</p>
+</section>
+
+<section class="partie bleue" id="telecharger">
+  <h2>Télécharger Loba</h2>
+  <p class="texte" id="version">Version 0.5.0. Gratuit, pour un usage personnel. Il faut aussi une clé d’IA.</p>
+  <div class="paquets">
+    <article class="premier"><h3>Linux Mint, Ubuntu</h3><p>Paquet .deb, 64 bits, 20 Mo. Linux Mint 21 ou 22, Ubuntu 22.04 ou plus récent.</p>
+      <a class="bouton" data-fichier="_amd64.deb" href="https://github.com/like2300/loba-app/releases/latest">Télécharger le .deb</a></article>
+    <article><h3>Alpine Linux</h3><p>Paquet .apk pour Alpine 3.25, 64 bits, 12 Mo. Version d’essai.</p>
+      <a class="bouton" data-fichier="-r0.apk" data-attente aria-disabled="true">Bientôt disponible</a></article>
+    <article><h3>Android</h3><p>Android 8 ou plus récent, 64 bits, 37 Mo. Version d’essai.</p>
+      <a class="bouton" data-fichier="_android.apk" data-attente aria-disabled="true">Bientôt disponible</a></article>
+  </div>
+  <div class="deux">
+    <div><h3>Installer sur Linux Mint</h3><ol><li>Téléchargez le fichier .deb.</li><li>Ouvrez un terminal dans le dossier du fichier.</li><li>Lancez cette commande :</li></ol>
+      <div class="code"><code id="cmd">sudo apt install ./loba_0.5.0_amd64.deb</code><button type="button" id="copier">Copier</button></div>
+      <p>Loba est ensuite dans le menu, partie « Son et vidéo ». Il vous prévient quand une nouvelle version existe.</p></div>
+    <div><h3>Installer sur Alpine Linux</h3><div class="code"><code>sudo apk add --allow-untrusted ./loba-0.5.0-r0.apk</code></div>
+      <h3>Vérifier le fichier .deb</h3><p>Lancez <code>sha256sum</code> sur le fichier. Pour la version 0.5.0, le résultat est :</p>
+      <p><code class="somme">14797c87e187e96207c1043c39a8c12062d7584fb3978a377890dcbbce97b102</code></p></div>
+  </div>
+</section>
+
+<section class="partie" id="licence">
+  <h2>Licence</h2>
+  <p class="texte">Le code de Loba est public. L’application a sa propre licence : usage personnel, chez vous.</p>
+  <div class="deux regles">
+    <div class="oui"><h3>Vous pouvez</h3><ul><li>Installer Loba gratuitement sur vos appareils</li><li>Regarder vos versions françaises, seul ou avec vos proches</li><li>Garder une copie privée</li><li>Lire le code et le modifier pour vous</li></ul></div>
+    <div class="non"><h3>Vous ne pouvez pas</h3><ul><li>Publier en ligne une vidéo créée avec Loba, même un extrait</li><li>Vendre, louer ou projeter ces vidéos en public</li><li>Utiliser Loba pour une activité commerciale</li><li>Redistribuer Loba sans l’accord écrit de l’auteur</li></ul></div>
+  </div>
+  <details><summary>Lire la licence complète</summary><div class="contrat"><h3>Licence d'utilisation de Loba</h3>
+<p>Cette licence est un contrat entre vous et l'auteur de Loba, like2300 sur GitHub. En utilisant Loba, vous l'acceptez. Si vous la refusez, n'utilisez pas Loba.</p>
+<p>Elle s'applique aux versions de Loba qui contiennent ce texte. Les versions 0.4.1 et antérieures restent sous licence GPL-3.0.</p>
+<h3>En bref</h3>
+<p>Loba sert à regarder vos animés chez vous, avec des voix françaises. Ne publiez pas les vidéos créées avec Loba.</p>
+<h3>Ce que vous pouvez faire</h3>
+<p>Vous pouvez installer Loba gratuitement sur vos appareils.</p>
+<p>Vous pouvez créer des versions françaises de vos vidéos et les regarder en privé, seul ou avec vos proches, chez vous.</p>
+<p>Vous pouvez copier ces vidéos sur vos propres appareils et garder une sauvegarde privée.</p>
+<p>Vous pouvez lire le code de Loba et le modifier pour votre usage personnel.</p>
+<h3>Ce que vous ne pouvez pas faire</h3>
+<p>Vous ne pouvez pas publier ni partager en ligne une vidéo créée avec Loba. Cela vaut pour une vidéo entière, un extrait, une piste audio ou un fichier de sous-titres créé par Loba.</p>
+<p>Cette interdiction couvre les sites de vidéos, les réseaux sociaux, les directs, les messageries, les torrents et les liens de téléchargement. Elle s'applique même si le partage est gratuit.</p>
+<p>Vous ne pouvez pas vendre ces vidéos, les louer ou les projeter en public.</p>
+<p>Vous ne pouvez pas utiliser Loba pour une activité commerciale.</p>
+<p>Vous ne pouvez pas redistribuer Loba, modifié ou non, sans l'accord écrit de l'auteur. Pour le faire connaître, partagez le lien de sa page officielle.</p>
+<h3>Pourquoi cette règle</h3>
+<p>Les voix et les traductions sont faites par une IA. Elles peuvent contenir des erreurs. L'auteur ne veut pas que ces versions circulent comme des doublages de qualité.</p>
+<h3>Vos vidéos</h3>
+<p>Loba ne fournit aucune vidéo. Utilisez seulement des vidéos que vous avez le droit d'utiliser.</p>
+<p>Les animés appartiennent à leurs ayants droit. Cette licence ne vous donne aucun droit sur eux.</p>
+<h3>Services d'IA en ligne</h3>
+<p>Vous utilisez vos propres clés. Vous devez respecter les conditions de chaque fournisseur, y compris l'âge minimum. Google demande 18 ans pour ses clés Gemini.</p>
+<p>Loba envoie à ces fournisseurs le texte, les images ou le son nécessaires au travail demandé. Leurs règles sur les données s'appliquent.</p>
+<h3>Voix locales</h3>
+<p>Les voix locales viennent du modèle Supertonic 3, sous licence OpenRAIL-M. Une copie de cette licence accompagne les voix. Les restrictions d'usage de son paragraphe 5 et de son annexe A font partie du présent contrat. Vous devez les respecter.</p>
+<p>Par exemple, vous ne pouvez pas utiliser ces voix pour enfreindre la loi, nuire à des mineurs, harceler ou diffamer une personne, imiter une personne sans son accord, ou diffuser de fausses informations pour nuire.</p>
+<h3>Composants d'autres auteurs</h3>
+<p>Loba utilise des composants d'autres auteurs. Chacun garde sa propre licence. Pour un composant, sa licence passe avant ce texte.</p>
+<h3>Fin de la licence</h3>
+<p>Si vous ne respectez pas cette licence, votre droit d'utiliser Loba s'arrête. Vous devez alors retirer les vidéos publiées et désinstaller Loba.</p>
+<h3>Garantie et responsabilité</h3>
+<p>Loba est fourni en l'état, sans garantie. Dans les limites de la loi, l'auteur n'est pas responsable des dommages liés à son utilisation.</p>
+<h3>Vos droits légaux</h3>
+<p>Cette licence ne retire aucun droit que la loi vous donne et qu'un contrat ne peut pas supprimer. Si une partie de ce texte n'est pas valable, le reste s'applique.</p></div></details>
+  <details><summary>Composants et licences des autres auteurs</summary><div class="contrat">
+    <p>Chaque composant garde sa licence. Les textes complets sont dans le paquet, dossier <code>/usr/share/doc/loba/licences</code>.</p>
+    <ul>
+      <li><a href="https://slint.dev">Slint</a>, interface : licence Royalty-free 2.0</li>
+      <li><a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>, moteur vocal : Apache-2.0</li>
+      <li><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime</a>, calcul des voix : MIT</li>
+      <li>Supertonic 3, voix locales : OpenRAIL-M, avec des limites d’usage reprises dans la licence de Loba</li>
+      <li><a href="https://ffmpeg.org">FFmpeg</a>, vidéo et son : installé à part par votre système</li>
+      <li><a href="https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz">Eigen</a> et <a href="https://crates.io/crates/option-ext">option-ext</a> : MPL-2.0, utilisés sans modification</li>
+      <li><a href="https://anilist.co">AniList</a>, source des covers</li>
+      <li>Instrument Sans, police de ce site : <a href="instrument-sans-LICENSE.txt">SIL Open Font License 1.1</a></li>
+    </ul></div></details>
+</section>
+
+<section class="partie" id="questions">
+  <h2>Questions</h2>
+  <div class="qr">
+    <details><summary>Loba fournit-il des animés ?</summary><p>Non. Utilisez seulement des vidéos que vous avez le droit d’utiliser.</p></details>
+    <details><summary>Faut-il une clé d’IA ?</summary><p>Oui, au moins une. Elle sert à reconnaître les personnages, à traduire, à lire le texte dans l’image, à écouter le japonais et à créer les voix Gemini ou Mistral. Le fournisseur fixe son prix et ses quotas.</p></details>
+    <details><summary>Loba marche-t-il sans Internet ?</summary><p>Vous pouvez regarder sans Internet les vidéos déjà créées. Pour en créer une nouvelle, il faut une connexion.</p></details>
+    <details><summary>Pourquoi interdire la publication des vidéos ?</summary><p>Les voix et les traductions sont faites par une IA. Elles peuvent contenir des erreurs. L’auteur ne veut pas que ces versions circulent comme des doublages de qualité.</p></details>
+    <details><summary>Existe-t-il une version Windows, Mac ou iPhone ?</summary><p>Non, pas pour le moment.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <svg class="bouche" aria-hidden="true"><use href="#bouche"/></svg>
+  <div><p><b>Loba</b>, par <a href="https://github.com/like2300">like2300</a>. <a href="https://github.com/like2300/loba-app">Code sur GitHub</a>. <a href="https://github.com/like2300/loba-app/issues">Signaler un problème</a>.</p>
+  <p class="petit">Ce site n’utilise ni cookie ni mesure d’audience. Il demande à GitHub le numéro de la dernière version. Les animés appartiennent à leurs ayants droit.</p></div>
+  <a class="slint" href="https://slint.dev"><img src="made-with-slint.svg" width="212" height="97" alt="Made with Slint"></a>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
