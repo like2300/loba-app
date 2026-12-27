@@ -26,13 +26,14 @@ const horloge = t => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 const doigt = matchMedia('(pointer:coarse)');
+const visibles = new Set(); // Films en lecture et à l'écran.
 
 document.querySelectorAll('.lecteur').forEach(boite => {
   const video = boite.querySelector('video'), $ = s => boite.querySelector(s), $$ = s => [...boite.querySelectorAll(s)];
   const pistes = JSON.parse(boite.dataset.pistes || '[]');
   const texte = video.textTracks[0], textes = texte ? ['Aucun', video.querySelector('track').label] : [];
   const choix = pistes.length > 1 || texte;
-  let piste = 0, sousTitres = texte ? 1 : 0, fort = 1, attente, enGlisse = false;
+  let piste = 0, sousTitres = video.querySelector('track[default]') ? 1 : 0, fort = 1, attente, enGlisse = false;
 
   video.controls = false;
   video.removeAttribute('tabindex');
@@ -205,6 +206,8 @@ document.querySelectorAll('.lecteur').forEach(boite => {
   temps.addEventListener('change', () => { enGlisse = false; video.currentTime = +temps.value; });
   volume.addEventListener('input', () => regle(+volume.value));
 
+  // Un seul film parle à la fois.
+  video.addEventListener('play', () => document.querySelectorAll('.lecteur video').forEach(v => { if (v !== video) v.pause(); }));
   video.addEventListener('play', () => { montreEtat(); eveille(); requestAnimationFrame(suitFilm); });
   video.addEventListener('pause', () => { montreEtat(); eveille(); });
   video.addEventListener('seeked', () => { if (ambiance) eclaire(video); });
@@ -223,7 +226,10 @@ document.querySelectorAll('.lecteur').forEach(boite => {
   }
   // Le menu flottant de la page se cache pendant le film.
   let visible = false;
-  const laisse = () => document.body.classList.toggle('film-joue', visible && !video.paused);
+  const laisse = () => {
+    visibles[visible && !video.paused ? 'add' : 'delete'](video);
+    document.body.classList.toggle('film-joue', visibles.size > 0);
+  };
   new IntersectionObserver(([x]) => { visible = x.isIntersecting; laisse(); }, { threshold: .5 }).observe(boite);
   video.addEventListener('play', laisse);
   video.addEventListener('pause', laisse);

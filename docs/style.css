@@ -80,6 +80,7 @@ figcaption{margin-top:12px;color:var(--gris);max-width:44ch}figcaption b{color:v
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:4px}.duo span{position:relative}.duo img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:45% 0}
 .duo b{position:absolute;left:12px;bottom:12px;background:var(--acc);color:var(--sur);border-radius:99px;padding:6px 14px}
 .demo{margin:clamp(28px,3.4vw,52px) 0 0}.demo img{width:100%;border-radius:12px;background:#000}
+.sources{margin-top:12px;font-size:14px;color:var(--gris)}
 /* Lecteur : mêmes mesures et mêmes couleurs que ui/watch.slint */
 .lecteur{position:relative;overflow:hidden;border-radius:12px;background:#000;aspect-ratio:16/10;max-height:max(300px,calc(100svh - 110px));width:100%;display:grid;place-items:center;user-select:none;-webkit-user-select:none;container-type:size}
 .lecteur video{width:100%;height:100%;object-fit:contain;display:block}
