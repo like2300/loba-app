@@ -204,6 +204,7 @@ export component TextPage inherits Rectangle {
     in property <[Paragraph]> text;
     in property <string> version;
     callback back;
+    callback licences;
     ScrollView {
         mouse-drag-pan-enabled: Layout.touch;
         content-width: self.visible-width;
@@ -241,6 +242,11 @@ export component TextPage inherits Rectangle {
                     font-weight: p.heading ? 700 : 400;
                     wrap: word-wrap;
                 }
+            }
+            if root.version != "": Row {
+                name: "Voir les licences";
+                icon: @image-url("icons/info.svg");
+                clicked => { root.licences(); }
             }
             if root.version != "": HorizontalLayout {
                 alignment: start;

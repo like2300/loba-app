@@ -6,13 +6,19 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 use std::time::Duration;
 
+/// Sur Android, le vérificateur du système demande du code Kotlin : Loba utilise la liste de Mozilla.
+#[cfg(target_os = "android")]
+const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::WebPki;
+#[cfg(not(target_os = "android"))]
+const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::PlatformVerifier;
+
 pub fn http(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_global(Some(timeout))
         .tls_config(
             ureq::tls::TlsConfig::builder()
-                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .root_certs(ROOTS)
                 .build(),
         )
         .build()

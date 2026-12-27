@@ -1,0 +1,131 @@
+# Recette Alpine de Loba. construire.sh remplace @VERSION@ et ajoute les sommes de contrôle.
+maintainer="Loba <loba@localhost.localdomain>"
+pkgname=loba
+pkgver=@VERSION@
+pkgrel=0
+pkgdesc="Voix française pour les vidéos sous-titrées"
+url="https://github.com/like2300/loba-app"
+# Même liste que le paquet onnxruntime d'Alpine, réduite aux processeurs prévus.
+arch="x86_64 aarch64"
+license="custom"
+# Bibliothèques ouvertes pendant l'exécution : abuild ne peut pas les trouver seul.
+depends="
+	ca-certificates
+	ffmpeg
+	font-dejavu
+	libx11
+	libxcursor
+	libxi
+	libxkbcommon-x11
+	libxrandr
+	mesa-egl
+	mesa-gl
+	xdg-utils
+	zenity
+	"
+makedepends="
+	alsa-lib-dev
+	cargo
+	cmake
+	fontconfig-dev
+	linux-headers
+	onnxruntime-dev
+	python3
+	samurai
+	"
+options="net" # cargo télécharge les dépendances de Cargo.lock
+
+# Même version que la crate sherpa-onnx de Cargo.lock.
+# Les autres archives viennent de son dossier cmake/, avec les noms qu'il attend.
+_sherpa=2.0.4
+source="loba-$pkgver.tar.gz
+	sherpa-onnx-$_sherpa.tar.gz::https://github.com/k2-fsa/sherpa-onnx/archive/refs/tags/v$_sherpa.tar.gz
+	kaldi-native-fbank-1.23.3.tar.gz::https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.23.3.tar.gz
+	kaldi_native_io-1.23.2.tar.gz::https://github.com/csukuangfj/kaldi_native_io/archive/refs/tags/v1.23.2.tar.gz
+	kissfft-febd4caeed32e33ad8b2e0bb5ea77542c40f18ec.zip::https://github.com/mborgerding/kissfft/archive/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec.zip
+	openfst-1.8.5-2026-11-21.tar.gz::https://github.com/csukuangfj/openfst/archive/refs/tags/v1.8.5-2026-11-21.tar.gz
+	utf8proc-2.12.0.tar.gz::https://github.com/JuliaStrings/utf8proc/archive/refs/tags/v2.12.0.tar.gz
+	kaldifst-1.9.2.tar.gz::https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.9.2.tar.gz
+	kaldi-decoder-0.6.5.tar.gz::https://github.com/k2-fsa/kaldi-decoder/archive/refs/tags/v0.6.5.tar.gz
+	kaldi-hmm-gmm-1.4.0.tar.gz::https://github.com/csukuangfj/kaldi-hmm-gmm/archive/refs/tags/v1.4.0.tar.gz
+	simple-sentencepiece-0.7.tar.gz::https://github.com/pkufool/simple-sentencepiece/archive/refs/tags/v0.7.tar.gz
+	eigen-5.0.1.tar.gz::https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz
+	json-3.12.0.tar.gz::https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz
+	hclust-cpp-2026-02-25.tar.gz::https://github.com/csukuangfj/hclust-cpp/archive/refs/tags/2026-02-25.tar.gz
+	"
+
+# Seuls Loba et sherpa-onnx s'ouvrent ici. CMake ouvre les autres archives lui-même.
+# CMake vérifie aussi leurs sommes. Celle de sherpa-onnx se vérifie ici.
+unpack() {
+	echo "f3688e5c97c6f2bf8cfd2bcfb4740005373a281054663162c52b026eebca2de1  $srcdir/sherpa-onnx-$_sherpa.tar.gz" \
+		| sha256sum -c -
+	tar -xzf "$srcdir/loba-$pkgver.tar.gz" -C "$srcdir"
+	tar -xzf "$srcdir/sherpa-onnx-$_sherpa.tar.gz" -C "$srcdir"
+}
+
+prepare() {
+	default_prepare
+
+	if ! grep -A1 '^name = "sherpa-onnx-sys"' Cargo.lock | grep -qF "\"$_sherpa\""; then
+		error "Cargo.lock ne demande pas sherpa-onnx $_sherpa : mettre _sherpa et les archives à jour"
+		return 1
+	fi
+
+	local f
+	for f in "$srcdir"/*.tar.gz "$srcdir"/*.zip; do
+		ln -sf "$f" "$srcdir/sherpa-onnx-$_sherpa/"
+	done
+
+	# Remplace la bibliothèque toute faite, prévue pour glibc, par celle construite ici.
+	# onnxruntime vient d'Alpine.
+	mkdir -p "$srcdir/cargo"
+	cat > "$srcdir/cargo/config.toml" <<-EOF
+	[target.$(rustc -vV | sed -n 's/^host: //p').sherpa-onnx]
+	rustc-link-search = ["native=$srcdir/moteur/lib", "native=/usr/lib"]
+	rustc-link-lib = [
+	    "static=sherpa-onnx-c-api", "static=sherpa-onnx-core", "static=kaldi-hmm-gmm-core",
+	    "static=kaldi-native-io-core", "static=kaldi-decoder-core",
+	    "static=sherpa-onnx-kaldifst-core", "static=sherpa-onnx-fstfar",
+	    "static=sherpa-onnx-fstlookahead", "static=sherpa-onnx-fstngram", "static=sherpa-onnx-fst",
+	    "static=kaldi-native-fbank-core", "static=kissfft-float", "static=ssentencepiece_core",
+	    "static=utf8proc",
+	    "dylib=onnxruntime", "dylib=stdc++",
+	]
+	EOF
+	CARGO_HOME="$srcdir/cargo" cargo fetch --locked
+}
+
+build() {
+	# kaldi_native_io oublie <cstdint>, que les compilateurs récents exigent.
+	CXXFLAGS="$CXXFLAGS -include cstdint" \
+	SHERPA_ONNXRUNTIME_INCLUDE_DIR=/usr/include/onnxruntime \
+	SHERPA_ONNXRUNTIME_LIB_DIR=/usr/lib \
+	cmake -S "$srcdir/sherpa-onnx-$_sherpa" -B "$srcdir/moteur" -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DBUILD_SHARED_LIBS=OFF \
+		-DSHERPA_ONNX_ENABLE_BINARY=OFF \
+		-DSHERPA_ONNX_BUILD_C_API_EXAMPLES=OFF \
+		-DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF \
+		-DSHERPA_ONNX_ENABLE_WEBSOCKET=OFF \
+		-DSHERPA_ONNX_LINK_LIBSTDCPP_STATICALLY=OFF
+	cmake --build "$srcdir/moteur"
+
+	CARGO_HOME="$srcdir/cargo" cargo build --release --frozen
+}
+
+check() {
+	CARGO_HOME="$srcdir/cargo" cargo test --release --frozen
+}
+
+package() {
+	install -Dm755 target/release/loba -t "$pkgdir"/usr/bin
+	install -Dm644 paquet/loba.desktop -t "$pkgdir"/usr/share/applications
+	install -Dm644 paquet/loba.svg -t "$pkgdir"/usr/share/icons/hicolor/scalable/apps
+	local icone
+	for icone in paquet/icones/hicolor/*/apps/loba.png; do
+		install -Dm644 "$icone" "$pkgdir/usr/share/icons/${icone#paquet/icones/}"
+	done
+	install -Dm644 LICENSE paquet/licences/*.txt -t "$pkgdir"/usr/share/licenses/loba
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/loba
+}

@@ -119,20 +119,26 @@ pub fn output_path(video: &Path) -> PathBuf {
 /// Premier nom libre à côté de la vidéo : on n'écrase jamais un fichier.
 /// `reuse` accepte un fichier qui existe déjà.
 pub fn beside(video: &Path, reuse: impl Fn(&Path) -> bool, name: impl Fn(&str, u32) -> String) -> PathBuf {
+    let stem = video.file_stem().unwrap_or_default().to_string_lossy();
+    // Android accepte ou refuse un fichier selon son extension : l'essai utilise la vraie.
+    let first = name(&stem, 1);
+    let extension = Path::new(&first).extension().unwrap_or_default().to_string_lossy();
     let writable = |dir: &Path| {
-        let probe = dir.join(format!(".loba-{}", std::process::id()));
+        let _ = fs::create_dir_all(dir);
+        let probe = dir.join(format!(".loba-{}.{extension}", std::process::id()));
         let ok = fs::File::create(&probe).is_ok();
         let _ = fs::remove_file(probe);
         ok
     };
-    let dir = video
-        .parent()
-        .filter(|d| writable(d))
-        .map(Path::to_path_buf)
-        .or_else(dirs::video_dir)
-        .or_else(dirs::home_dir)
-        .unwrap_or_else(|| ".".into());
-    let stem = video.file_stem().unwrap_or_default().to_string_lossy();
+    let own = crate::platform::data_dir().join("creations");
+    let dir = [video.parent().map(Path::to_path_buf), crate::platform::video_dir()]
+        .into_iter()
+        .flatten()
+        .find(|d| writable(d))
+        .unwrap_or_else(|| {
+            let _ = fs::create_dir_all(&own);
+            own
+        });
     (1..)
         .map(|n| dir.join(name(&stem, n)))
         .find(|p| !p.exists() || reuse(p))
@@ -151,7 +157,7 @@ pub fn export(
 ) -> Result<()> {
     let work = crate::speech::cache_dir().join(format!("export-{}", std::process::id()));
     fs::create_dir_all(&work)?;
-    let part = output.with_extension("mkv.part");
+    let part = output.with_extension("part.mkv");
     let result = write(media, cues, clips, subs_file, duck, &work, &part, task)
         .and_then(|()| fs::rename(&part, output).context("Impossible d'écrire la vidéo finale"));
     let _ = fs::remove_dir_all(&work);

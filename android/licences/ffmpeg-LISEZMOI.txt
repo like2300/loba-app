@@ -1,0 +1,15 @@
+Loba utilise FFmpeg 9.0.3 (https://ffmpeg.org), sous licence LGPL 2.1 ou plus récente, sans modification.
+FFmpeg n'est pas l'œuvre de l'auteur de Loba. Loba le lance comme un programme séparé.
+
+FFmpeg contient aussi LAME 3.100 (LGPL 2.0), dav1d 1.6.0 (BSD) et Chromaprint 1.6.0 (MIT, avec une partie
+sous LGPL 2.1).
+
+Code source :
+  FFmpeg       https://github.com/FFmpeg/FFmpeg/tree/n9.0.3
+  LAME         https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+  dav1d        https://github.com/videolan/dav1d/tree/1.6.0
+  Chromaprint  https://github.com/acoustid/chromaprint/tree/v1.6.0
+  Options et étapes de compilation : android/ffmpeg.sh, https://github.com/like2300/loba-app
+
+Rien dans la licence de Loba ne limite vos droits sur ces bibliothèques. Vous pouvez les modifier,
+les remplacer, et étudier l'app pour corriger ces modifications.

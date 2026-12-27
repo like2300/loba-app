@@ -97,7 +97,7 @@ impl Release {
     /// Télécharge le paquet, le vérifie, puis demande le mot de passe du système pour l'installer.
     pub fn install(&self, task: &Task) -> Result<()> {
         let asset = self.package().context("Cette version n'a pas de paquet pour cet ordinateur.")?;
-        let dir = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("loba/mise-a-jour");
+        let dir = crate::platform::cache_dir().join("mise-a-jour");
         // Un ancien paquet ne sert plus.
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir)?;
