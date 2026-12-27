@@ -7,7 +7,7 @@ import { Sidebar, TabBar, JobCard, Notice } from "shell.slint";
 import { BoardPage } from "board.slint";
 import { LibraryPage, SeriesPage, SeriesDialog, PasswordDialog } from "library.slint";
 import { WorkPage } from "work.slint";
-import { SettingsPage, KeyDialog, TextPage } from "settings.slint";
+import { SettingsPage, KeyDialog, ReportDialog, TextPage } from "settings.slint";
 import { WatchPage, VideoOnly, MiniWindow } from "watch.slint";
 import { UpdateBar, UpdateStep } from "update.slint";
 export { Layout, MiniWindow, UpdateStep }
@@ -38,6 +38,8 @@ export component App inherits Window {
     in-out property <image> dialog-cover;
     in-out property <bool> dialog-has-cover;
     in-out property <string> dialog-error;
+    in property <bool> reporting;
+    callback send-report(string, string);
 
     in property <image> glow;
     in property <[string]> audio-tracks;
@@ -330,6 +332,7 @@ export component App inherits Window {
                     change-password => { root.change-password(); }
                     about => { root.navigate(Page.about); }
                     terms => { root.navigate(Page.terms); }
+                    report => { root.dialog-error = ""; root.dialog = Dialog.report; }
                 }
                 if (root.page == Page.about || root.page == Page.terms) && !Layout.pip: TextPage {
                     width: 100%;
@@ -344,6 +347,7 @@ export component App inherits Window {
                 if root.page == Page.work && !Layout.pip: WorkPage {
                     width: 100%;
                     height: 100%;
+                    report => { root.dialog-error = ""; root.dialog = Dialog.report; }
                     file-name: root.job-title;
                     frame: root.frame;
                     playing: root.playing;
@@ -512,6 +516,14 @@ export component App inherits Window {
         provider-roles: root.provider-roles;
         add(provider, name, key, model) => { root.add-key(provider, name, key, provider != 0 ? model : ""); }
         open-site(i) => { root.open-key-site(i); }
+        close => { root.dialog = Dialog.none; }
+    }
+    if root.dialog == Dialog.report: ReportDialog {
+        width: 100%;
+        height: 100%;
+        sending: root.reporting;
+        error: root.dialog-error;
+        send(reason, message) => { root.send-report(reason, message); }
         close => { root.dialog = Dialog.none; }
     }
     if (root.error != "" || root.notice != "") && !Layout.pip: Notice {

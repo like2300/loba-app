@@ -18,6 +18,7 @@ mod player;
 mod project;
 mod providers;
 mod quota;
+mod report;
 mod speech;
 mod subs;
 mod task;

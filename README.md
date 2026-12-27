@@ -6,7 +6,7 @@ Application Linux et Android, écrite en Rust avec Slint.
 ## Installer sur Linux Mint 21 ou 22
 
 1. Ouvrez un terminal dans le dossier du fichier.
-2. Lancez : `sudo apt install ./loba_0.5.0_amd64.deb`
+2. Lancez : `sudo apt install ./loba_0.5.1_amd64.deb`
 3. Ouvrez Loba dans le menu, partie « Son et vidéo ».
 
 Pour Alpine Linux, lisez [paquet/alpine/LISEZMOI.md](paquet/alpine/LISEZMOI.md).
@@ -15,7 +15,7 @@ Pour Alpine Linux, lisez [paquet/alpine/LISEZMOI.md](paquet/alpine/LISEZMOI.md).
 
 Il faut Android 8 ou plus récent, sur un téléphone 64 bits (arm64).
 
-1. Copiez `loba_0.5.0_android.apk` sur le téléphone et touchez le fichier.
+1. Copiez `loba_0.5.1_android.apk` sur le téléphone et touchez le fichier.
 2. Android demande d'autoriser cette source. Acceptez, puis touchez « Installer ».
 
 La vidéo finale va à côté de l'original si Android le permet, sinon dans `Movies/Loba`.
@@ -123,6 +123,7 @@ Au premier usage d'une voix locale, Loba télécharge environ 130 Mo.
 - À AniList : le nom de l'animé seulement, pour trouver sa cover.
 - À GitHub : le téléchargement des voix locales, une seule fois, et la recherche d'une nouvelle version au
   démarrage. Loba n'envoie aucune donnée sur vous ni sur vos vidéos.
+- À l'auteur de Loba (service Supabase) : seulement le texte écrit dans « Signaler un contenu », avec la version.
 
 ## Fichiers
 
@@ -142,7 +143,7 @@ Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_mode
     cargo build --release
     ./paquet/creer-deb.sh
 
-`LOBA_API_URL`, `LOBA_ANILIST_URL` et `LOBA_UPDATE_URL` remplacent les adresses des services, pour tester avec de faux serveurs.
+`LOBA_API_URL`, `LOBA_ANILIST_URL`, `LOBA_UPDATE_URL` et `LOBA_REPORT_URL` remplacent les adresses des services, pour tester avec de faux serveurs.
 `loba --aide` montre le mode sans fenêtre.
 
 ### Android

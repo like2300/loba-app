@@ -18,7 +18,7 @@ use crate::{
     update::{self, Release},
     speech::{self, Backup},
     providers::Kind,
-    quota, text,
+    quota, report, text,
     voices::{self, Access, Engine, engine},
 };
 use anyhow::Result;
@@ -2213,6 +2213,29 @@ fn connect(app: &App) {
         if let Some(dir) = state().borrow().bench.as_ref().and_then(|b| b.output.as_deref()).and_then(Path::parent) {
             system_open(dir);
         }
+    });
+    on!(on_send_report, |app, reason, message| {
+        app.set_dialog_error("".into());
+        app.set_reporting(true);
+        let weak = app.as_weak();
+        std::thread::spawn(move || {
+            let result = report::send(&reason, &message);
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                app.set_reporting(false);
+                // L'utilisateur a pu fermer la fenêtre pendant l'envoi.
+                let open = app.get_dialog() == Dialog::Report;
+                match result {
+                    Ok(()) => {
+                        if open {
+                            app.set_dialog(Dialog::None);
+                        }
+                        app.set_notice("Merci. L'auteur de Loba a reçu votre signalement.".into());
+                    }
+                    Err(e) if open => app.set_dialog_error(format!("{e}").into()),
+                    Err(e) => app.set_error(format!("{e}").into()),
+                }
+            });
+        });
     });
     on!(on_add_key, |app, provider, name, key, model| edit_keys(&app, |c| {
         let kind = Kind::ALL.get(provider as usize).copied().unwrap_or_default();

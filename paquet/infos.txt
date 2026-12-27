@@ -10,6 +10,8 @@ Aux fournisseurs de vos clés : le texte des sous-titres et, selon le cas, le so
 
 À GitHub : le téléchargement des voix locales, une seule fois, et la recherche d'une nouvelle version au démarrage.
 
+À l'auteur de Loba : seulement ce que vous écrivez dans « Signaler un contenu », avec la version de Loba.
+
 Loba n'a pas de compte, pas de publicité et pas de mesure d'audience.
 
 # Ce qui reste sur votre appareil

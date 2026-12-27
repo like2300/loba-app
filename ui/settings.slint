@@ -42,6 +42,7 @@ export component SettingsPage inherits Rectangle {
     callback change-password;
     callback about;
     callback terms;
+    callback report;
 
     ScrollView {
         mouse-drag-pan-enabled: Layout.touch;
@@ -150,6 +151,7 @@ export component SettingsPage inherits Rectangle {
             if root.has-password: Row { name: "Changer le mot de passe"; icon: @image-url("icons/lock.svg"); clicked => { root.change-password(); } }
             Row { name: "Infos sur Loba"; icon: @image-url("icons/info.svg"); detail: root.version; clicked => { root.about(); } }
             Row { name: "Conditions d'utilisation"; icon: @image-url("icons/file.svg"); clicked => { root.terms(); } }
+            Row { name: "Signaler un contenu"; icon: @image-url("icons/flag.svg"); clicked => { root.report(); } }
         }
     }
 }
@@ -193,6 +195,80 @@ export component KeyDialog inherits Rectangle {
         }
         HorizontalLayout {
             Action { text: "Enregistrer"; primary: true; wide: Layout.phone; enabled: secret.text != ""; clicked => { root.save(); } }
+            if !Layout.phone: Rectangle { }
+        }
+    }
+}
+
+// Signaler une voix ou une traduction faite par l'IA, sans quitter l'app.
+export component ReportDialog inherits Rectangle {
+    in property <bool> sending;
+    in property <string> error;
+    callback send(string, string);
+    callback close;
+    property <[string]> reasons: [
+        "Contenu choquant ou haineux", "Contenu sexuel", "Voix qui imite une vraie personne",
+        "Traduction fausse ou trompeuse", "Autre",
+    ];
+    property <int> reason;
+    Dialog {
+        title: "Signaler un contenu";
+        close => { root.close(); }
+        Hint { text: "Une voix ou une traduction faite par l'IA pose un problème ? Dites-le à l'auteur de Loba."; }
+        Select { items: root.reasons; current: root.reason; selected(i) => { root.reason = i; } }
+        Rectangle {
+            height: 130px;
+            border-radius: 12px;
+            background: Theme.raised;
+            border-width: message.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            if message.text == "": Text {
+                x: 14px;
+                y: 12px;
+                width: parent.width - 28px;
+                text: "Décrivez le problème";
+                color: Theme.muted;
+                font-size: 15px;
+            }
+            // Un long message défile : le bouton « Envoyer » reste visible.
+            area := Flickable {
+                x: 14px;
+                y: 12px;
+                width: parent.width - 28px;
+                height: parent.height - 24px;
+                content-width: self.width;
+                content-height: message.height;
+                message := TextInput {
+                    width: area.width;
+                    height: max(area.height, self.preferred-height);
+                    color: Theme.text;
+                    selection-background-color: Theme.accent.with-alpha(0.4);
+                    selection-foreground-color: Theme.text;
+                    font-size: 15px;
+                    single-line: false;
+                    wrap: word-wrap;
+                    accessible-role: text-input;
+                    accessible-label: "Décrivez le problème";
+                    cursor-position-changed(at) => {
+                        if at.y + area.content-y < 0px {
+                            area.content-y = -at.y;
+                        } else if at.y + 20px + area.content-y > area.height {
+                            area.content-y = area.height - at.y - 20px;
+                        }
+                    }
+                }
+            }
+        }
+        Hint { text: "Ce texte part sur Internet, vers l'auteur de Loba. N'y mettez aucune information privée. La vidéo n'est pas envoyée."; }
+        if root.error != "": Hint { text: root.error; color: Theme.bad; }
+        HorizontalLayout {
+            Action {
+                text: root.sending ? "Envoi…" : "Envoyer";
+                primary: true;
+                wide: Layout.phone;
+                enabled: message.text != "" && !root.sending;
+                clicked => { root.send(root.reasons[root.reason], message.text); }
+            }
             if !Layout.phone: Rectangle { }
         }
     }
