@@ -28,19 +28,70 @@ Verifier (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Loba.lnk
 Start-Process "$app\loba.exe" '--aide' -RedirectStandardOutput target\captures\aide.txt -Wait
 Verifier ((Get-Content target\captures\aide.txt -Raw) -match '--creer') "l'aide s'affiche"
 
-# Le système seul, sans ffmpeg installé à part, dans un dossier avec un accent.
+# Clics et touches, comme une personne.
+Add-Type -Name Souris -Namespace Essai -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
+[DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Point p);
+[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, int[] zone);
+[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int l, int t, bool dessine);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(int action, int x, int y, int d, IntPtr e);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string classe, string titre);
+'@
+function Touches($texte, $pause = 2) { [Windows.Forms.SendKeys]::SendWait($texte); Start-Sleep $pause }
+
+# Le système seul, sans le FFmpeg des essais, avec une vidéo dans un dossier avec des accents.
 $videos = New-Item -ItemType Directory -Force "$env:TEMP\Vidéos d'été"
-$video = "$videos\Essai - 01.mkv"
-& "$app\ffmpeg.exe" -v error -version | Out-Null
+$video = "$videos\Essai - 01.mp4"
+$doublee = "$videos\Déjà doublée - 01.mkv"
 Copy-Item docs\sintel-original.mp4 $video
+& "$app\ffmpeg.exe" -v error -i $video -map 0:v -map 0:a:0 -c copy -metadata:s:a:0 'title=Français + ambiance' $doublee
+Verifier ((Test-Path $doublee) -and $LASTEXITCODE -eq 0) 'FFmpeg écrit une vidéo'
 $chemin = $env:PATH
+Remove-Item Env:LOBA_BIN -ErrorAction SilentlyContinue
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-$loba = Start-Process "$app\loba.exe" "`"$video`"" -PassThru
-$env:PATH = $chemin
-Start-Sleep 12
-Verifier (-not $loba.HasExited) 'Loba reste ouvert avec une vidéo'
+
+# Accueil, puis « Choisir une vidéo » dans le sélecteur de Windows.
+$loba = Start-Process "$app\loba.exe" -PassThru
+Start-Sleep 8
 Verifier ((Ouvert).Count -eq 1) 'la fenêtre est visible'
-Capturer '1-video'
+$h = (Ouvert)[0].MainWindowHandle
+[Essai.Souris]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null
+[Essai.Souris]::SetForegroundWindow($h) | Out-Null
+Start-Sleep 2
+Capturer '1-accueil'
+$zone = [int[]]::new(4)
+[Essai.Souris]::GetClientRect($h, $zone) | Out-Null
+$point = [Essai.Souris+Point]::new()
+$point.X = 76 + ($zone[2] - 76) / 2 - 76
+$point.Y = $zone[3] / 2 + 115
+[Essai.Souris]::ClientToScreen($h, [ref]$point) | Out-Null
+[Essai.Souris]::SetCursorPos($point.X, $point.Y) | Out-Null
+Start-Sleep 1
+[Essai.Souris]::mouse_event(2, 0, 0, 0, 0)
+[Essai.Souris]::mouse_event(4, 0, 0, 0, 0)
+Start-Sleep 5
+Capturer '2-selecteur'
+Verifier ([Essai.Souris]::FindWindow('#32770', 'Choisir une vidéo') -ne 0) 'le sélecteur de Windows est ouvert'
+Set-Clipboard $video
+Touches '^v'
+Touches '{ENTER}' 8
+Capturer '3-video'
+Verifier (-not $loba.HasExited) 'Loba ouvre la vidéo choisie'
+Stop-Process $loba
+Start-Sleep 2
+
+# Une vidéo déjà doublée part tout de suite dans le lecteur. I ouvre la petite fenêtre.
+$loba = Start-Process "$app\loba.exe" "`"$doublee`"" -PassThru
+Start-Sleep 12
+Capturer '4-lecteur'
+Verifier (@(Get-Process ffmpeg -ErrorAction SilentlyContinue).Count -gt 0) 'la lecture est en cours'
+[Essai.Souris]::SetForegroundWindow((Ouvert)[0].MainWindowHandle) | Out-Null
+Touches 'i' 4
+Capturer '5-petite-fenetre'
+Verifier (-not $loba.HasExited) 'Loba reste ouvert avec la petite fenêtre'
+$env:PATH = $chemin
 
 # Même commande que le bouton « Relancer » de la mise à jour, pendant que Loba est ouvert.
 $p = Start-Process $installateur '/SILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /RELANCER=1' -PassThru
@@ -49,7 +100,7 @@ Verifier ($p.HasExited -and $p.ExitCode -eq 0) 'mise à jour pendant que Loba es
 Start-Sleep 8
 Verifier $loba.HasExited "l'ancienne version est fermée"
 Verifier ((Ouvert).Count -eq 1) 'la nouvelle version est ouverte'
-Capturer '2-apres-mise-a-jour'
+Capturer '6-apres-mise-a-jour'
 Get-Process loba | Stop-Process
 Start-Sleep 2
 
