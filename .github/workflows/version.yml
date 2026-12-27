@@ -91,6 +91,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - uses: actions/download-artifact@v8
         with:
           name: ffmpeg-windows

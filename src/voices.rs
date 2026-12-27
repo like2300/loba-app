@@ -319,6 +319,7 @@ mod access_tests {
     #[test]
     #[ignore]
     fn voix_locale() {
+        crate::use_ring();
         if !local_ready() {
             install_local(&Task::new(|_, _| {})).unwrap();
         }
