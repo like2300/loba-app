@@ -27,6 +27,12 @@ fn sample(dir: &Path, seconds: u32) -> PathBuf {
     video
 }
 
+/// Le FFmpeg utilisé par Loba sait-il écrire ce format ?
+fn has_muxer(name: &str) -> bool {
+    let list = crate::media::ffmpeg().arg("-muxers").output().unwrap();
+    String::from_utf8_lossy(&list.stdout).split_whitespace().any(|word| word == name)
+}
+
 #[test]
 fn every_command_works() {
     let dir = std::env::temp_dir().join(format!("loba-video-{}", std::process::id()));
@@ -40,7 +46,11 @@ fn every_command_works() {
     assert_eq!(cues[0].speaker.as_deref(), Some("Aoi"));
     let mp3 = media.sound(2.0, 4.0, "48k").unwrap();
     assert!(mp3.len() > 20_000, "{}", mp3.len());
-    assert!(!themes::fingerprint(&media).unwrap().is_empty());
+    // Le FFmpeg d'Alpine n'a pas « chromaprint » : Loba n'y cherche pas la musique commune à deux épisodes.
+    match themes::fingerprint(&media) {
+        Ok(print) => assert!(!print.is_empty()),
+        Err(e) => assert!(!has_muxer("chromaprint") && std::env::var_os("LOBA_BIN").is_none(), "{e:#}"),
+    }
     ocr::spot(&media);
     let area = ocr::Area { x: 0.1, y: 0.7, w: 0.8, h: 0.25 };
     ocr::find_segments(&media, area, &task).unwrap();
@@ -99,12 +109,10 @@ fn every_command_works() {
     // Le FFmpeg 4.4 de Linux Mint 21 ne lit pas l'AVIF : Loba doit alors le dire.
     let avif = dir.join("cover.avif");
     std::fs::write(&avif, include_bytes!("../tests/images/cover.avif")).unwrap();
-    let list = Command::new("ffmpeg").args(["-v", "error", "-muxers"]).output().unwrap();
-    let recent = String::from_utf8_lossy(&list.stdout).contains(" avif ");
     match library::store(&avif, None, library::COVER, &dir.join("cover")) {
         Ok(()) => {}
         Err(e) => {
-            assert!(!recent && std::env::var_os("LOBA_BIN").is_none(), "avif : {e:#}");
+            assert!(!has_muxer("avif") && std::env::var_os("LOBA_BIN").is_none(), "avif : {e:#}");
             assert!(e.to_string().contains("n'est pas lisible"), "{e:#}");
         }
     }

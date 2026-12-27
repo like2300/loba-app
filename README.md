@@ -101,6 +101,7 @@ La vidéo finale est à côté de l'original : `<nom> - VF Loba.mkv`. L'original
 
 Loba repère les openings avec les chapitres de la vidéo, ou avec la musique commune à deux épisodes du
 même animé. Il faut donc souvent deux épisodes. Sinon, l'icône « +90 s » avance d'un opening.
+Sur Alpine Linux, seuls les chapitres servent : le FFmpeg d'Alpine ne sait pas comparer la musique.
 
 ## Petite fenêtre
 
