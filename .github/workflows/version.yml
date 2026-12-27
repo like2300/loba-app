@@ -154,11 +154,18 @@ jobs:
             exit 1
           fi
       # Un brouillon est invisible pour l'app et le site. On le publie quand il contient les quatre paquets.
-      - name: Préparer la version si le numéro est nouveau
+      - name: Préparer la version, ou ajouter les paquets qui manquent
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          if gh release view "v$version" > /dev/null 2>&1; then
-            echo "La version $version existe déjà."
+          if noms=$(gh release view "v$version" --json assets --jq '.assets[].name' 2> /dev/null); then
+            # Ajoute seulement ce qui manque : un fichier déjà en ligne ne change jamais.
+            for fichier in "loba_${version}_amd64.deb" "loba_${version}_windows.exe"; do
+              if echo "$noms" | grep -Fxq "$fichier"; then
+                echo "$fichier est déjà dans la version $version."
+              else
+                gh release upload "v$version" "$fichier"
+              fi
+            done
             exit 0
           fi
           gh release create "v$version" "loba_${version}_amd64.deb" "loba_${version}_windows.exe" --draft \
