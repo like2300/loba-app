@@ -1,9 +1,11 @@
-//! Réglages et clés API. Tout reste dans ~/.config/loba, lisible par l'utilisateur seul.
+//! Réglages et clés API. Tout reste dans ~/.config/loba, ou AppData sur Windows, lisible par l'utilisateur seul.
 
 use crate::{providers::Kind, voices::Access};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::{fs, io::Write, os::unix::fs::OpenOptionsExt, path::PathBuf};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use std::{fs, io::Write, path::PathBuf};
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -121,8 +123,12 @@ impl Config {
         let tmp = path.with_extension("tmp");
         // Un ancien fichier temporaire garderait ses propres droits.
         let _ = fs::remove_file(&tmp);
-        let mut file =
-            fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        // Sur Windows, le dossier AppData est déjà fermé aux autres utilisateurs.
+        #[cfg(unix)]
+        options.mode(0o600);
+        let mut file = options.open(&tmp)?;
         file.write_all(toml::to_string_pretty(self)?.as_bytes())?;
         file.sync_all()?;
         fs::rename(tmp, path).context("Impossible d'enregistrer les réglages")

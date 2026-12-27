@@ -1,21 +1,28 @@
 # Loba
 
 Loba lit les sous-titres français d'une vidéo à voix haute, par-dessus le japonais.
-Application Linux et Android, écrite en Rust avec Slint.
+Application Linux, Windows et Android, écrite en Rust avec Slint.
 
 ## Installer sur Linux Mint 21 ou 22
 
 1. Ouvrez un terminal dans le dossier du fichier.
-2. Lancez : `sudo apt install ./loba_0.5.0_amd64.deb`
+2. Lancez : `sudo apt install ./loba_0.5.1_amd64.deb`
 3. Ouvrez Loba dans le menu, partie « Son et vidéo ».
 
 Pour Alpine Linux, lisez [paquet/alpine/LISEZMOI.md](paquet/alpine/LISEZMOI.md).
+
+## Installer sur Windows 10 ou 11 (64 bits)
+
+1. Ouvrez `loba_0.5.1_windows.exe`.
+2. Windows peut afficher « Windows a protégé votre ordinateur », car l'installateur n'a pas de signature payante.
+   Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».
+3. Suivez les étapes. Le mot de passe administrateur n'est pas nécessaire. FFmpeg est compris.
 
 ## Installer sur Android (version de test)
 
 Il faut Android 8 ou plus récent, sur un téléphone 64 bits (arm64).
 
-1. Copiez `loba_0.5.0_android.apk` sur le téléphone et touchez le fichier.
+1. Copiez `loba_0.5.1_android.apk` sur le téléphone et touchez le fichier.
 2. Android demande d'autoriser cette source. Acceptez, puis touchez « Installer ».
 
 La vidéo finale va à côté de l'original si Android le permet, sinon dans `Movies/Loba`.
@@ -27,6 +34,8 @@ La mise à jour se fait à la main : installez le nouvel APK par-dessus l'ancien
 2. S'il en trouve une, un bandeau le dit. Cliquez sur « Mettre à jour ».
 3. Donnez le mot de passe de votre session. Loba vérifie le paquet, puis l'installe.
 4. Cliquez sur « Relancer ».
+
+Sur Windows, il n'y a pas de mot de passe : « Relancer » ferme Loba, installe la version, puis l'ouvre.
 
 Pour arrêter cette recherche, écrivez `check_updates = false` au début de `~/.config/loba/config.toml`.
 Sans le paquet `.deb`, le bandeau ouvre seulement la page de la version.
@@ -81,6 +90,7 @@ La vidéo finale est à côté de l'original : `<nom> - VF Loba.mkv`. L'original
 
 - Chaque animé a sa cover, ses vidéos et ses voix. Loba cherche la cover sur AniList avec le nom de l'animé.
   Vous pouvez en choisir une autre, ou déposer votre image sur sa page.
+  Linux Mint 21 ne lit pas les images AVIF : prenez du JPEG, du PNG ou du WebP.
 - Un personnage connu garde sa voix dans les vidéos suivantes. Les noms comme « Homme 1 » ne sont pas gardés.
 - Retirer une vidéo ou un animé n'efface aucun fichier vidéo.
 
@@ -100,6 +110,7 @@ La vidéo finale est à côté de l'original : `<nom> - VF Loba.mkv`. L'original
 
 Loba repère les openings avec les chapitres de la vidéo, ou avec la musique commune à deux épisodes du
 même animé. Il faut donc souvent deux épisodes. Sinon, l'icône « +90 s » avance d'un opening.
+Sur Alpine Linux, seuls les chapitres servent : le FFmpeg d'Alpine ne sait pas comparer la musique.
 
 ## Petite fenêtre
 
@@ -123,6 +134,7 @@ Au premier usage d'une voix locale, Loba télécharge environ 130 Mo.
 - À AniList : le nom de l'animé seulement, pour trouver sa cover.
 - À GitHub : le téléchargement des voix locales, une seule fois, et la recherche d'une nouvelle version au
   démarrage. Loba n'envoie aucune donnée sur vous ni sur vos vidéos.
+- À l'auteur de Loba (service Supabase) : seulement le texte écrit dans « Signaler un contenu », avec la version.
 
 ## Fichiers
 
@@ -130,6 +142,8 @@ Au premier usage d'une voix locale, Loba télécharge environ 130 Mo.
 - Voix locales : `~/.local/share/loba/voix`
 - Animés, voix gardées et historique : `~/.local/share/loba/bibliotheque.json`
 - Cache : `~/.cache/loba`. Il évite de payer deux fois la même voix. Vous pouvez l'effacer.
+
+Sur Windows, les réglages sont dans `%APPDATA%\Loba`, et le reste dans `%LOCALAPPDATA%\Loba`.
 
 Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_model`, `mistral_tts_model`,
 `mistral_transcribe_model`, et `duck_level`
@@ -142,8 +156,17 @@ Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_mode
     cargo build --release
     ./paquet/creer-deb.sh
 
-`LOBA_API_URL`, `LOBA_ANILIST_URL` et `LOBA_UPDATE_URL` remplacent les adresses des services, pour tester avec de faux serveurs.
+`LOBA_API_URL`, `LOBA_ANILIST_URL`, `LOBA_UPDATE_URL` et `LOBA_REPORT_URL` remplacent les adresses des services, pour tester avec de faux serveurs.
 `loba --aide` montre le mode sans fenêtre.
+
+### Windows
+
+1. Sous Linux, lancez `android/ffmpeg.sh windows`. Copiez `ffmpeg.exe` et `ffprobe.exe` dans `target\ffmpeg`.
+2. Sous Windows, installez Rust, Visual Studio Build Tools, Python et Inno Setup 6.
+3. Lancez `paquet\windows\construire.ps1`. `essai.ps1` installe, ouvre, met à jour et retire Loba : ne le lancez pas
+   sur un ordinateur où vous utilisez Loba.
+
+GitHub fait ces étapes à chaque changement. `LOBA_DATA` donne un autre dossier de données, pour les tests.
 
 ### Android
 
@@ -159,10 +182,10 @@ Il faut le SDK Android (plateforme 36), le NDK 30 ou plus récent, Java 17 et Gr
 ## Publier une version
 
 1. Changez `version` dans `Cargo.toml`, puis lancez `cargo build` pour mettre `Cargo.lock` à jour.
-2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il prépare la version en
-   brouillon, avec le `.deb`.
-3. Ajoutez les deux autres paquets au brouillon. Leurs noms sont importants, car le site les cherche :
-   `loba_<version>_alpine.apk` et `loba_<version>_android.apk`. L'APK Android doit toujours avoir la même signature.
+2. Fusionnez dans `main`. GitHub teste, fabrique les paquets et prépare la version en brouillon.
+   Le texte de la version vient de `paquet/version.md`.
+3. Ajoutez au brouillon l'APK Android signé, `loba_<version>_android.apk`. Il doit toujours avoir la même signature.
+   Le nom est important, car le site le cherche.
 4. Publiez le brouillon. L'app et le site proposent alors la nouvelle version.
 
 ## Site
@@ -181,6 +204,6 @@ Les versions 0.4.1 et antérieures restent sous GPL-3.0.
 
 Interface : Slint. Moteur vocal : sherpa-onnx (Apache-2.0), sans espeak-ng. Voix locales : Supertonic 3 ;
 leur licence est à côté des voix. Les licences des composants sont dans `paquet/licences`, et dans
-`android/licences` pour FFmpeg, livré dans l'APK.
+`android/licences` pour FFmpeg, livré dans l'APK et sur Windows. `paquet/windows/licences` complète pour Windows.
 
 [![Made with Slint](paquet/made-with-slint.svg)](https://slint.dev)

@@ -18,7 +18,7 @@ use crate::{
     update::{self, Release},
     speech::{self, Backup},
     providers::Kind,
-    quota, text,
+    quota, report, text,
     voices::{self, Access, Engine, engine},
 };
 use anyhow::Result;
@@ -249,8 +249,10 @@ fn accept_drops(app: &App) {
     // La fenêtre système n'existe qu'après le démarrage de la boucle.
     let _ = slint::spawn_local(async move {
         let Some(app) = window.upgrade() else { return };
-        if app.window().winit_window().await.is_err() {
-            return;
+        let Ok(system) = app.window().winit_window().await else { return };
+        // La barre de titre de Windows suit les couleurs de Loba, même si Windows est en clair.
+        if cfg!(windows) {
+            system.set_theme(Some(slint::winit_030::winit::window::Theme::Dark));
         }
         app.window().on_winit_window_event(move |_, event| {
             let Some(app) = weak.upgrade() else { return EventResult::Propagate };
@@ -2063,6 +2065,7 @@ fn connect(app: &App) {
 
     on!(on_go_back, |app| go_back(&app));
     app.on_open_licences(platform::open_licences);
+    app.on_open_privacy(|| platform::open(text::PRIVACY));
     on!(on_navigate, |app, page| go(&app, page));
     on!(on_filter_edited, |app| show_filtered(&app));
     on!(on_play_recent, |app, series, id| play_recent(&app, &series, &id));
@@ -2212,6 +2215,29 @@ fn connect(app: &App) {
         if let Some(dir) = state().borrow().bench.as_ref().and_then(|b| b.output.as_deref()).and_then(Path::parent) {
             system_open(dir);
         }
+    });
+    on!(on_send_report, |app, reason, message| {
+        app.set_dialog_error("".into());
+        app.set_reporting(true);
+        let weak = app.as_weak();
+        std::thread::spawn(move || {
+            let result = report::send(&reason, &message);
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                app.set_reporting(false);
+                // L'utilisateur a pu fermer la fenêtre pendant l'envoi.
+                let open = app.get_dialog() == Dialog::Report;
+                match result {
+                    Ok(()) => {
+                        if open {
+                            app.set_dialog(Dialog::None);
+                        }
+                        app.set_notice("Merci. L'auteur de Loba a reçu votre signalement.".into());
+                    }
+                    Err(e) if open => app.set_dialog_error(format!("{e}").into()),
+                    Err(e) => app.set_error(format!("{e}").into()),
+                }
+            });
+        });
     });
     on!(on_add_key, |app, provider, name, key, model| edit_keys(&app, |c| {
         let kind = Kind::ALL.get(provider as usize).copied().unwrap_or_default();

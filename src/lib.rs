@@ -18,6 +18,7 @@ mod player;
 mod project;
 mod providers;
 mod quota;
+mod report;
 mod speech;
 mod subs;
 mod task;
@@ -40,8 +41,21 @@ const HELP: &str = "Loba : voix française pour les vidéos sous-titrées
        --ecouter            sans sous-titres : l'IA écoute et crée le fichier
        --sortie FICHIER     nom de la vidéo créée";
 
-/// Point d'entrée sur le bureau Linux.
+/// Point d'entrée sur un ordinateur.
 pub fn main() -> Result<()> {
+    #[cfg(windows)]
+    platform::join_console();
+    let result = start();
+    #[cfg(windows)]
+    if let Err(e) = &result
+        && !std::env::args().any(|a| a == "--creer")
+    {
+        platform::show_error(&format!("Loba s'arrête : {e:#}"));
+    }
+    result
+}
+
+fn start() -> Result<()> {
     use_ring();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {

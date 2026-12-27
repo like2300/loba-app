@@ -3,6 +3,8 @@
 pub const ABOUT: &str = include_str!("../paquet/infos.txt");
 /// Retiré de la version du Play Store, qui ne cherche pas de mise à jour.
 pub const ABOUT_UPDATE: &str = ", et la recherche d'une nouvelle version au démarrage";
+/// Le Play Store demande ce lien dans l'app.
+pub const PRIVACY: &str = "https://like2300.github.io/loba-app/confidentialite.html";
 pub const TERMS: &str = include_str!("../paquet/conditions.txt");
 
 /// Une ligne « # » est un titre. Une ligne vide sépare deux paragraphes.

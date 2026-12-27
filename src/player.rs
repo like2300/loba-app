@@ -9,7 +9,6 @@ use slint::{Rgb8Pixel, SharedPixelBuffer};
 use std::{
     collections::VecDeque,
     io::Read,
-    os::fd::AsRawFd,
     process::Stdio,
     sync::{
         Arc, Mutex,
@@ -251,7 +250,9 @@ fn decode(media: &Media, from: f64, (w, h): (u32, u32), fps: Option<f64>, one: b
     }
     cmd.args(["-pix_fmt", "rgb24", "-f", "rawvideo", "-"]);
     let child = Killed(cmd.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?);
+    #[cfg(unix)]
     if let Some(out) = &child.0.stdout {
+        use std::os::fd::AsRawFd;
         // Un tuyau plus large évite des milliers de petites lectures par image.
         // En cas de refus, la taille par défaut convient.
         unsafe { libc::fcntl(out.as_raw_fd(), libc::F_SETPIPE_SZ, 1 << 20) };
