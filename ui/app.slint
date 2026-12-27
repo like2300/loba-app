@@ -191,6 +191,7 @@ export component App inherits Window {
     in property <string> version;
     in property <[Paragraph]> about-text;
     callback open-licences();
+    callback open-privacy();
     in property <[Paragraph]> terms-text;
 
     function measure() {
@@ -338,6 +339,7 @@ export component App inherits Window {
                     version: root.page == Page.about ? root.version : "";
                     back => { root.navigate(Page.settings); }
                     licences => { root.open-licences(); }
+                    privacy => { root.open-privacy(); }
                 }
                 if root.page == Page.work && !Layout.pip: WorkPage {
                     width: 100%;

@@ -205,6 +205,7 @@ export component TextPage inherits Rectangle {
     in property <string> version;
     callback back;
     callback licences;
+    callback privacy;
     ScrollView {
         mouse-drag-pan-enabled: Layout.touch;
         content-width: self.visible-width;
@@ -242,6 +243,11 @@ export component TextPage inherits Rectangle {
                     font-weight: p.heading ? 700 : 400;
                     wrap: word-wrap;
                 }
+            }
+            if root.version != "": Row {
+                name: "Politique de confidentialité";
+                icon: @image-url("icons/link.svg");
+                clicked => { root.privacy(); }
             }
             if root.version != "": Row {
                 name: "Voir les licences";

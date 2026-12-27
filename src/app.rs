@@ -2063,6 +2063,7 @@ fn connect(app: &App) {
 
     on!(on_go_back, |app| go_back(&app));
     app.on_open_licences(platform::open_licences);
+    app.on_open_privacy(|| platform::open(text::PRIVACY));
     on!(on_navigate, |app, page| go(&app, page));
     on!(on_filter_edited, |app| show_filtered(&app));
     on!(on_play_recent, |app, series, id| play_recent(&app, &series, &id));
