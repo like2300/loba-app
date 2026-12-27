@@ -42,7 +42,7 @@ if (!calme) {
 
 // Sous-titre : les mots changent de couleur quand la voix les lit.
 if (!calme) {
-  const lignes = ['Attends-moi, Kenji !', 'La lune est rouge, ce soir.', 'On rentre à la maison ?'], zone = $('#soustitre span');
+  const lignes = ['Vos sous-titres, lus à voix haute.', 'Une voix pour chaque personnage.', 'Vos animés, en français.'], zone = $('#soustitre span');
   let ligne = 0, mot = 0;
   const pose = () => { zone.innerHTML = lignes[ligne].split(' ').map(m => `<span>${m}</span>`).join(' '); mot = 0; };
   pose();
@@ -59,13 +59,19 @@ const liens = $$('.bas a');
 const vue = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) liens.forEach(a => a.classList.toggle('ici', a.hash === '#' + x.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
 liens.forEach(a => vue.observe($(a.hash)));
 
-// Exemples de voix : une seule à la fois.
-let son, actif;
-const stop = () => { son?.pause(); actif?.classList.remove('joue'); actif = null; };
-$$('[data-son]').forEach(b => b.addEventListener('click', () => {
-  const meme = actif === b; stop(); if (meme) return;
-  son = new Audio(b.dataset.son); actif = b; b.classList.add('joue');
-  son.addEventListener('ended', stop); son.play().catch(stop);
+// Film du haut : il tourne seulement quand on le voit.
+const fond = $('#fond-film');
+const surFilm = new IntersectionObserver(([x]) => x.isIntersecting ? fond.play().catch(() => {}) : fond.pause());
+if (!calme) surFilm.observe(fond);
+
+// Démo : on change de son sans perdre l'instant de la scène.
+const film = $('#film'), sons = $$('[data-film]');
+sons.forEach(b => b.addEventListener('click', () => {
+  if (b.getAttribute('aria-pressed') === 'true') return;
+  const t = film.currentTime;
+  sons.forEach(x => x.setAttribute('aria-pressed', x === b));
+  film.src = b.dataset.film;
+  film.addEventListener('loadedmetadata', () => { film.currentTime = t; film.play().catch(() => {}); }, { once: true });
 }));
 
 $('#copier').addEventListener('click', async e => {

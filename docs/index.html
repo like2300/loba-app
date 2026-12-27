@@ -15,13 +15,6 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="bouche" viewBox="98 146 316 224"><path fill="var(--b1,#fff)" d="M136 150H376A34 34 0 0 1 410 184C410 288 344 366 256 366S102 288 102 184A34 34 0 0 1 136 150Z"/><path fill="var(--b2,#62cdff)" d="M161.26 329.69A104 88 0 0 1 350.74 329.69C324.99 352.67 292.37 366 256 366C219.63 366 187.01 352.67 161.26 329.69Z"/></symbol>
-  <symbol id="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
-    
-    <circle cx="560" cy="170" r="92" fill="var(--lune)"/>
-    <path d="M0 290C90 235 150 250 230 285S400 330 500 270 690 225 800 285V500H0Z" fill="var(--c3)"/>
-    <path d="M0 345C120 310 210 365 330 350S560 300 660 335 760 350 800 335V500H0Z" fill="var(--c4)"/>
-    <path d="M0 425C140 380 260 420 380 432S640 390 800 430V500H0Z" fill="var(--c5)"/>
-  </symbol>
 </svg>
 
 <div class="cadre" aria-hidden="true"></div>
@@ -42,9 +35,10 @@
     <h1>Vos animés, en français</h1>
   </div>
   <div class="droite">
-    <figure class="tuile film rouge">
-      <svg class="fond" aria-hidden="true"><use href="#scene"/></svg>
-      <p class="st" id="soustitre" aria-label="Exemple de sous-titre lu par Loba"><span>Attends-moi, Kenji !</span></p>
+    <figure class="tuile film">
+      <video id="fond-film" class="fond" src="sol-levante.mp4" poster="sol-levante.webp" muted loop playsinline preload="metadata" aria-label="Extraits du court-métrage Sol Levante"></video>
+      <p class="st" id="soustitre"><span>Vos sous-titres, lus à voix haute.</span></p>
+      <a class="credit" href="#films">Sol Levante, Production I.G</a>
     </figure>
     <p class="legende"><b>Loba</b> lit les sous-titres d’une vidéo à voix haute, par-dessus le japonais. Chaque personnage a sa voix. L’application est gratuite.</p>
     <p class="actions"><a class="bouton" href="#telecharger">Télécharger Loba</a><a class="lien" href="#projet">Voir le projet</a></p>
@@ -55,14 +49,26 @@
   <div class="colle">
     <h2 id="chute-t" aria-label="Loba parle"><span aria-hidden="true"></span></h2>
     <div class="vol" aria-hidden="true">
-      <i style="--x:14;--y:20;--r:-7;--v:1.25;--f:#ffdba8">Aiko, voix Leda</i>
-      <i style="--x:60;--y:14;--r:11;--v:1.7;--f:#62cdff">Kenji, voix Charon</i>
-      <i style="--x:26;--y:72;--r:9;--v:1.45;--f:#d2c5ff">Attends-moi, Kenji !</i>
-      <i style="--x:64;--y:76;--r:-9;--v:1.1;--f:#ffef90">Vendeur, voix locale</i>
+      <i style="--x:14;--y:20;--r:-7;--v:1.25;--f:#ffdba8">Sintel, voix locale</i>
+      <i style="--x:60;--y:14;--r:11;--v:1.7;--f:#62cdff">Chamane, voix locale</i>
+      <i style="--x:26;--y:72;--r:9;--v:1.45;--f:#d2c5ff">Un dragon.</i>
+      <i style="--x:64;--y:76;--r:-9;--v:1.1;--f:#ffef90">Je recherche quelqu’un.</i>
       <i style="--x:40;--y:88;--r:4;--v:2;--f:#fff">10 voix sans quota</i>
     </div>
     <p class="note">« Loba » veut dire « parler » en lingala.</p>
   </div>
+</section>
+
+<section class="partie" id="demo">
+  <h2>Écoutez Loba</h2>
+  <p class="texte">Une scène du film « Sintel ». Loba a lu les sous-titres français avec ses voix locales. Le son d’origine reste en fond, plus bas. Démo publiée par l’auteur de Loba.</p>
+  <figure class="demo">
+    <video id="film" controls playsinline preload="metadata" poster="sintel.webp" src="sintel-loba.mp4"><track kind="subtitles" srclang="fr" label="Français" src="sintel.vtt" default></video>
+    <div class="choix" role="group" aria-label="Son de la vidéo">
+      <button type="button" id="son-loba" data-film="sintel-loba.mp4" aria-pressed="true">Français, par Loba</button>
+      <button type="button" id="son-original" data-film="sintel-original.mp4" aria-pressed="false">Version d’origine</button>
+    </div>
+  </figure>
 </section>
 
 <section class="partie" id="projet">
@@ -85,11 +91,11 @@
   <h2>Sous-titres et écoute <sup>4</sup></h2>
   <p class="texte">Quatre sources possibles : un fichier, une piste de la vidéo, un texte dans l’image, ou la voix japonaise.</p>
   <div class="trio">
-    <figure><div class="tuile violet"><svg class="fond" aria-hidden="true"><use href="#scene"/></svg><p class="st ocr"><span>On se retrouve ce soir.</span></p></div>
+    <figure><div class="tuile"><img class="fond" src="chamane.webp" loading="lazy" alt="Scène de Sintel avec un sous-titre entouré d’un rectangle"><p class="st ocr"><span>Quelqu’un de très cher ?</span></p></div>
       <figcaption><b>Texte dans l’image</b> Tracez un rectangle. Loba lit seulement cette zone.</figcaption></figure>
     <figure><div class="tuile jaune ecoute" aria-hidden="true"><b lang="ja">待って！</b><div class="ondes"></div><b>Attends !</b></div>
       <figcaption><b>Aucun sous-titre</b> L’IA écoute le japonais, le traduit et crée un fichier ASS que vous pouvez corriger.</figcaption></figure>
-    <figure><div class="tuile bleu fichiers" aria-hidden="true"><span>Épisode 02.mkv</span><span>Épisode 02.fr.ass</span><span>Épisode 02.srt</span></div>
+    <figure><div class="tuile bleu fichiers" aria-hidden="true"><span>Sintel.mkv</span><span>Sintel.fr.ass</span><span>Sintel.srt</span></div>
       <figcaption><b>Fichier ou piste</b> Loba lit le fichier placé à côté de la vidéo, ou une piste déjà dans la vidéo.</figcaption></figure>
   </div>
 </section>
@@ -98,12 +104,10 @@
   <h2>Voix et personnages <sup>46</sup></h2>
   <p class="texte">30 voix Gemini, 6 voix Mistral et 10 voix locales. Les personnages principaux ont une voix Gemini. Les voix locales sont calculées sur votre ordinateur, sans quota. Loba les télécharge une fois (130 Mo).</p>
   <div class="trio">
-    <figure><div class="tuile trois" aria-hidden="true"><span style="--k:#ffdba8;--b1:#3a161c;--b2:#fff;--d:0s"><svg class="bouche"><use href="#bouche"/></svg>Aiko</span><span style="--k:#62cdff;--b1:#06222e;--b2:#fff;--d:.35s"><svg class="bouche"><use href="#bouche"/></svg>Kenji</span><span style="--k:#d2c5ff;--b1:#231a4d;--b2:#fff;--d:.7s"><svg class="bouche"><use href="#bouche"/></svg>Vendeur</span></div>
+    <figure><div class="tuile duo"><span><img src="sintel.webp" loading="lazy" alt="Sintel"><b>Sintel</b></span><span><img src="chamane.webp" loading="lazy" alt="Le chamane"><b>Chamane</b></span></div>
       <figcaption><b>Une voix par personnage</b> Loba lit le nom dans le fichier, ou reconnaît qui parle. Vérifiez toujours la liste.</figcaption></figure>
-    <figure><div class="tuile carte sons"><b>Écouter une voix locale</b>
-      <button type="button" data-son="voix-1.mp3" id="son1"><i></i>Exemple 1</button>
-      <button type="button" data-son="voix-2.mp3" id="son2"><i></i>Exemple 2</button></div>
-      <figcaption><b>Voix locales</b> Créées par le modèle Supertonic 3. Elles servent surtout aux personnages secondaires.</figcaption></figure>
+    <figure><div class="tuile"><img class="fond" src="face.webp" loading="lazy" alt="Héroïne de Sol Levante"></div>
+      <figcaption><b>Voix gardées</b> Un personnage connu garde sa voix dans les vidéos suivantes du même animé.</figcaption></figure>
     <figure><div class="tuile carte pistes" aria-hidden="true"><span style="--k:#62cdff">Français + ambiance</span><span style="--k:#ffdba8">Français seul</span><span style="--k:#d2c5ff">Japonais d’origine</span></div>
       <figcaption><b>Trois pistes audio</b> La vidéo MKV finale contient les trois. Changez dans votre lecteur.</figcaption></figure>
   </div>
@@ -114,11 +118,30 @@
   <p class="texte">Vos animés, vos épisodes et votre progression sont au même endroit. L’interface s’adapte au téléphone.</p>
   <div class="trio app">
     <figure><div class="tuile"><img src="accueil.webp" width="1280" height="800" loading="lazy" alt="Accueil de Loba : reprise de l’épisode en cours et derniers ajouts"></div>
-      <figcaption><b>Accueil</b> Reprenez l’épisode là où vous étiez. Les images montrées ici sont des exemples.</figcaption></figure>
+      <figcaption><b>Accueil</b> Reprenez l’épisode là où vous étiez.</figcaption></figure>
     <figure><div class="tuile tel"><img src="tel-animes.webp" width="388" height="842" loading="lazy" alt="Liste des animés sur un petit écran"></div>
       <figcaption><b>Animés</b> Une cover, des vidéos et des voix gardées par animé.</figcaption></figure>
-    <figure><div class="tuile vert mini"><svg class="fond" aria-hidden="true"><use href="#scene"/></svg><div class="fen rouge" aria-hidden="true"><svg class="fond"><use href="#scene"/></svg></div></div>
+    <figure><div class="tuile"><img class="fond" src="arc.webp" loading="lazy" alt="Scène de Sol Levante"><img class="fen" src="vol.webp" loading="lazy" alt="Petite fenêtre vidéo"></div>
       <figcaption><b>Petite fenêtre</b> La vidéo reste au-dessus de vos autres fenêtres. Loba sait aussi passer les openings.</figcaption></figure>
+  </div>
+</section>
+
+<section class="partie">
+  <h2>Le lecteur de Loba</h2>
+  <p class="texte">Les sous-titres restent visibles. La lumière de la scène colore le fond. Vous pouvez avancer de 10 secondes ou passer un opening.</p>
+  <figure class="demo"><img src="lecteur.webp" width="1280" height="800" loading="lazy" alt="Lecteur de Loba pendant une scène de Sintel, avec le sous-titre « Je recherche quelqu’un. »"></figure>
+</section>
+
+<section class="partie" id="films">
+  <h2>Les films montrés <sup>3</sup></h2>
+  <p class="texte">Ce sont de vrais films, sous licence libre. Leurs auteurs ne sont pas liés à Loba. Nous avons coupé et recadré les images, et créé les covers.</p>
+  <div class="trio covers">
+    <figure><div class="tuile"><img src="cover-sol.webp" width="560" height="840" loading="lazy" alt="Cover de Sol Levante"></div>
+      <figcaption><b>Sol Levante, 2020</b> Animé d’Akira Saitoh, studio Production I.G, pour Netflix. <a href="https://opencontent.netflix.com/">Source</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>.</figcaption></figure>
+    <figure><div class="tuile"><img src="cover-sintel.webp" width="560" height="840" loading="lazy" alt="Cover de Sintel"></div>
+      <figcaption><b>Sintel, 2010</b> Court-métrage de Colin Levy. © Blender Foundation, <a href="https://durian.blender.org/">durian.blender.org</a>, licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>. Voix françaises ajoutées par Loba.</figcaption></figure>
+    <figure><div class="tuile"><img src="cover-cosmos.webp" width="560" height="840" loading="lazy" alt="Cover de Cosmos Laundromat"></div>
+      <figcaption><b>Cosmos Laundromat, 2015</b> Court-métrage de Mathieu Auvray. © Blender Foundation, <a href="https://studio.blender.org/films/cosmos-laundromat/">studio.blender.org</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>.</figcaption></figure>
   </div>
 </section>
 
