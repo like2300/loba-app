@@ -81,6 +81,7 @@ La vidéo finale est à côté de l'original : `<nom> - VF Loba.mkv`. L'original
 
 - Chaque animé a sa cover, ses vidéos et ses voix. Loba cherche la cover sur AniList avec le nom de l'animé.
   Vous pouvez en choisir une autre, ou déposer votre image sur sa page.
+  Linux Mint 21 ne lit pas les images AVIF : prenez du JPEG, du PNG ou du WebP.
 - Un personnage connu garde sa voix dans les vidéos suivantes. Les noms comme « Homme 1 » ne sont pas gardés.
 - Retirer une vidéo ou un animé n'efface aucun fichier vidéo.
 
