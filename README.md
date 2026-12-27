@@ -9,6 +9,8 @@ Application Linux et Android, écrite en Rust avec Slint.
 2. Lancez : `sudo apt install ./loba_0.5.0_amd64.deb`
 3. Ouvrez Loba dans le menu, partie « Son et vidéo ».
 
+Pour Alpine Linux, lisez [paquet/alpine/LISEZMOI.md](paquet/alpine/LISEZMOI.md).
+
 ## Installer sur Android (version de test)
 
 Il faut Android 8 ou plus récent, sur un téléphone 64 bits (arm64).
@@ -157,7 +159,19 @@ Il faut le SDK Android (plateforme 36), le NDK 30 ou plus récent, Java 17 et Gr
 ## Publier une version
 
 1. Changez `version` dans `Cargo.toml`, puis lancez `cargo build` pour mettre `Cargo.lock` à jour.
-2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il publie la version.
+2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il prépare la version en
+   brouillon, avec le `.deb`.
+3. Ajoutez les deux autres paquets au brouillon. Leurs noms sont importants, car le site les cherche :
+   `loba_<version>_alpine.apk` et `loba_<version>_android.apk`. L'APK Android doit toujours avoir la même signature.
+4. Publiez le brouillon. L'app et le site proposent alors la nouvelle version.
+
+## Site
+
+Le site de présentation est dans `docs/`, sans étape de fabrication. Pour le voir : `python3 -m http.server -d docs`.
+L'action `.github/workflows/site.yml` le met en ligne sur https://like2300.github.io/loba-app/ à chaque changement sur `main`,
+quand le dépôt est public. À régler une fois : « Settings », « Pages », « Source », « GitHub Actions ».
+Google Analytics : mettre l'identifiant `G-…` dans la balise `mesure` de `docs/index.html`. Vide, le site ne mesure rien.
+Les boutons prennent les fichiers de la dernière version publiée. Le texte de la licence est copié de `LICENSE`.
 
 ## Licences
 
