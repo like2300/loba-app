@@ -105,6 +105,11 @@ impl Player {
         player
     }
 
+    /// Taille d'origine de l'image.
+    pub fn shape(&self) -> (u32, u32) {
+        (self.media.width, self.media.height)
+    }
+
     pub fn track(&self) -> usize {
         self.track
     }

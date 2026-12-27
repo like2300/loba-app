@@ -19,7 +19,7 @@ const MAX_LINES: usize = 30;
 const MAX_CHARS: usize = 2400;
 
 pub fn cache_dir() -> PathBuf {
-    dirs::cache_dir().unwrap_or_else(|| ".".into()).join("loba")
+    crate::platform::cache_dir()
 }
 
 pub fn hash(parts: &[&str]) -> String {

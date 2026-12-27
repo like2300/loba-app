@@ -50,7 +50,7 @@ static LOG: LazyLock<Mutex<BTreeMap<String, Usage>>> = LazyLock::new(|| {
 static VERSION: AtomicU32 = AtomicU32::new(0);
 
 fn file() -> PathBuf {
-    dirs::data_dir().unwrap_or_else(|| ".".into()).join("loba/quotas.json")
+    crate::platform::data_dir().join("quotas.json")
 }
 
 /// Change à chaque nouvelle observation.

@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// La version vient de Cargo.toml : 1.2.3 donne le code 10203.
+def version = (file('../../Cargo.toml').text =~ /(?m)^version = "(\d+)\.(\d+)\.(\d+)"/)[0]
+
+android {
+    namespace 'app.loba'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.loba'
+        minSdk 26
+        targetSdk 36
+        versionCode version[1].toInteger() * 10000 + version[2].toInteger() * 100 + version[3].toInteger()
+        versionName "${version[1]}.${version[2]}.${version[3]}"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        // La même clé doit signer toutes les versions, sinon Android refuse la mise à jour.
+        if (System.getenv('LOBA_KEYSTORE')) {
+            loba {
+                storeFile file(System.getenv('LOBA_KEYSTORE'))
+                storePassword System.getenv('LOBA_KEYSTORE_PASSWORD')
+                keyAlias 'loba'
+                keyPassword System.getenv('LOBA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.findByName('loba') ?: signingConfigs.debug
+        }
+    }
+    packaging {
+        // ffmpeg est un programme : Android doit le poser sur le disque pour pouvoir le lancer.
+        jniLibs {
+            useLegacyPackaging true
+            keepDebugSymbols += '**/*.so'
+        }
+    }
+    lint { abortOnError true }
+}

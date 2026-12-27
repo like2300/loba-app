@@ -93,7 +93,7 @@ impl Default for Config {
 }
 
 fn path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(|| ".".into()).join("loba/config.toml")
+    crate::platform::config_dir().join("config.toml")
 }
 
 impl Config {

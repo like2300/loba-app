@@ -6,8 +6,9 @@ use crate::{
     ai::{Ai, Checked},
     covers,
     library::{self, Library, Series},
-    media::{Killed, Media},
+    media::Media,
     mini, mix,
+    platform,
     ocr::Area,
     player::{self, Player},
     project::{self, Project, Source},
@@ -23,13 +24,12 @@ use crate::{
 use anyhow::Result;
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak,
-    winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
 };
+#[cfg(not(target_os = "android"))]
+use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use std::{
     cell::RefCell,
-    os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     rc::Rc,
     sync::{
         Arc,
@@ -115,7 +115,7 @@ struct State {
     own_cover: bool,
     /// Compte les frappes : une réponse en retard est ignorée.
     typed: u64,
-    awake: Option<Killed>,
+    awake: Option<platform::Awake>,
     /// Nouvelle version trouvée sur GitHub.
     release: Option<Release>,
 }
@@ -172,6 +172,7 @@ fn file_name(path: &Path) -> SharedString {
 
 pub fn run(video: Option<PathBuf>) -> Result<()> {
     // Le rendu logiciel marche sur tous les processeurs. SLINT_BACKEND permet d'en changer.
+    #[cfg(not(target_os = "android"))]
     if std::env::var_os("SLINT_BACKEND").is_none() {
         slint::BackendSelector::new()
             .backend_name("winit".into())
@@ -183,7 +184,7 @@ pub fn run(video: Option<PathBuf>) -> Result<()> {
     app.set_provider_roles(list(Kind::ALL.iter().map(|k| k.roles().to_string())));
     app.set_version(env!("CARGO_PKG_VERSION").into());
     // Essaie sur un ordinateur le comportement d'un écran tactile.
-    app.global::<Layout>().set_touch(std::env::var_os("LOBA_TACTILE").is_some());
+    app.global::<Layout>().set_touch(cfg!(target_os = "android") || std::env::var_os("LOBA_TACTILE").is_some());
     let page = |source| {
         let lines = text::paragraphs(source).into_iter();
         ModelRc::new(VecModel::from_iter(lines.map(|(text, heading)| Paragraph { text: text.into(), heading })))
@@ -216,7 +217,9 @@ pub fn run(video: Option<PathBuf>) -> Result<()> {
     renew_thumbs(&app);
     look_for_update(&app);
     connect(&app);
+    #[cfg(not(target_os = "android"))]
     accept_drops(&app);
+    follow_system(&app);
     watch_closing(&app);
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_millis(100), {
@@ -239,6 +242,7 @@ pub fn run(video: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_os = "android"))]
 fn accept_drops(app: &App) {
     let weak = app.as_weak();
     let window = app.as_weak();
@@ -260,6 +264,36 @@ fn accept_drops(app: &App) {
                 _ => return EventResult::Propagate,
             }
             EventResult::Propagate
+        });
+    });
+}
+
+/// Suit la petite fenêtre et la mise en arrière-plan sur Android.
+fn follow_system(app: &App) {
+    let weak = app.as_weak();
+    platform::on_event(move |event| {
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            if let platform::Event::Pip(on) = event {
+                return app.global::<Layout>().set_pip(on);
+            }
+            let state = state();
+            let mut s = state.borrow_mut();
+            let Some(player) = &mut s.player else { return };
+            match event {
+                platform::Event::Hidden => player.pause(),
+                platform::Event::Toggle => player.toggle(),
+                platform::Event::Pip(_) => unreachable!("traité au-dessus"),
+            }
+            drop(s);
+            keep_position();
+        });
+    });
+    let weak = app.as_weak();
+    platform::on_open(move |path| {
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            if !app.get_working() {
+                open(&app, &path);
+            }
         });
     });
 }
@@ -527,7 +561,7 @@ fn tick(app: &Weak<App>) {
         }
         if watching {
             if playing && s.awake.is_none() {
-                s.awake = keep_awake();
+                s.awake = platform::keep_awake(player.shape());
             } else if !playing {
                 s.awake = None;
             }
@@ -556,19 +590,6 @@ fn theme_at(e: &library::Episode, position: f64) -> Option<(&'static str, f64)> 
         .filter_map(|(label, span)| Some((label, span?)))
         .find(|(_, (from, to))| (*from..to - 2.0).contains(&position))
         .map(|(label, (_, to))| (label, to))
-}
-
-/// Empêche la mise en veille de l'écran tant que la valeur existe.
-fn keep_awake() -> Option<Killed> {
-    ["cinnamon-session-inhibit", "mate-session-inhibit", "gnome-session-inhibit"].iter().find_map(|tool| {
-        Command::new(tool)
-            .args(["--inhibit", "idle", "--reason", "Lecture d'une vidéo", "--inhibit-only"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()
-            .map(Killed)
-    })
 }
 
 /// Note où reprendre la vidéo regardée.
@@ -1061,7 +1082,7 @@ fn watch_closing(app: &App) {
 }
 
 fn set_fullscreen(app: &App, on: bool) {
-    app.window().set_fullscreen(on);
+    platform::set_fullscreen(app.window(), on);
     app.set_is_fullscreen(on);
 }
 
@@ -1960,32 +1981,16 @@ fn fetch_cover(app: &App, series: &str) {
 }
 
 fn system_open(target: impl AsRef<std::ffi::OsStr>) {
-    if let Ok(mut child) = Command::new("xdg-open").arg(target).spawn() {
-        std::thread::spawn(move || child.wait());
-    }
+    platform::open(target);
 }
 
-/// Ouvre le sélecteur de fichiers du bureau sans bloquer la fenêtre.
 fn pick(app: &App, title: &str, kind: &str, extensions: &[&str]) {
-    let patterns: Vec<String> =
-        extensions.iter().flat_map(|e| [format!("*.{e}"), format!("*.{}", e.to_uppercase())]).collect();
-    let mut dialog = Command::new("zenity");
-    dialog
-        .args(["--file-selection", "--title", title])
-        .arg(format!("--file-filter={kind} | {}", patterns.join(" ")))
-        .arg("--file-filter=Tous les fichiers | *");
     let weak = app.as_weak();
-    std::thread::spawn(move || {
-        let result = dialog.output();
+    platform::pick(title, kind, extensions, move |result| {
         let _ = weak.upgrade_in_event_loop(move |app| match result {
-            Ok(out) if out.status.success() => {
-                let path = out.stdout.strip_suffix(b"\n").unwrap_or(&out.stdout);
-                open(&app, Path::new(std::ffi::OsStr::from_bytes(path)));
-            }
-            Ok(_) => {} // Sélection annulée.
-            Err(_) => app.set_error(
-                "Le sélecteur de fichiers manque. Lancez : sudo apt install zenity".into(),
-            ),
+            Ok(Some(path)) => open(&app, &path),
+            Ok(None) => {} // Sélection annulée.
+            Err(e) => app.set_error(format!("{e:#}").into()),
         });
     });
 }
@@ -2057,12 +2062,15 @@ fn connect(app: &App) {
     });
 
     on!(on_go_back, |app| go_back(&app));
+    app.on_open_licences(platform::open_licences);
     on!(on_navigate, |app, page| go(&app, page));
     on!(on_filter_edited, |app| show_filtered(&app));
     on!(on_play_recent, |app, series, id| play_recent(&app, &series, &id));
     on!(on_open_job, |app| open_job(&app));
     on!(on_close_job, |app| close_job(&app));
-    on!(on_shrink, |app| enter_mini(&app, false));
+    on!(on_shrink, |app| if !platform::shrink() {
+        enter_mini(&app, false);
+    });
     on!(on_install_update, |app| install_update(&app));
     on!(on_restart, |app| match update::restart() {
         Ok(()) => { let _ = slint::quit_event_loop(); }

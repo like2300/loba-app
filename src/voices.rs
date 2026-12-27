@@ -193,7 +193,7 @@ pub fn pick(
 }
 
 fn models_dir() -> PathBuf {
-    dirs::data_dir().unwrap_or_else(|| ".".into()).join("loba/voix")
+    crate::platform::data_dir().join("voix")
 }
 
 pub fn local_ready() -> bool {
@@ -314,6 +314,23 @@ impl Local {
 #[cfg(test)]
 mod access_tests {
     use super::*;
+
+    /// Demande les voix locales déjà installées. `cargo test voix_locale -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn voix_locale() {
+        assert!(local_ready(), "voix absentes de {}", models_dir().display());
+        let start = std::time::Instant::now();
+        let local = Local::load().unwrap();
+        println!("chargement : {:.1?}", start.elapsed());
+        for id in ["local:f1:", "local:m1:"] {
+            let start = std::time::Instant::now();
+            let clip = local.speak(id, "Bonjour, je suis une voix de Loba.").unwrap();
+            let peak = clip.samples.iter().fold(0f32, |p, s| p.max(s.abs()));
+            println!("{id} {:.2} s de voix en {:.1?}, niveau {peak:.2}", clip.seconds(), start.elapsed());
+            assert!(clip.seconds() > 1.0 && peak > 0.05);
+        }
+    }
 
     #[test]
     fn a_limited_mistral_account_has_no_male_voice() {
