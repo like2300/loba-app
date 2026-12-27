@@ -82,10 +82,12 @@
   <h2>Écoutez Loba</h2>
   <p class="texte">Une scène du film « Sintel ». Loba a lu les sous-titres français avec ses voix locales. Le son d’origine reste en fond, plus bas. Démo publiée par l’auteur de Loba.</p>
   <figure class="demo">
-    <video id="film" controls playsinline preload="metadata" poster="sintel.webp" src="sintel-loba.mp4"><track kind="subtitles" srclang="fr" label="Français" src="sintel.vtt" default></video>
+    <div class="lecteur" data-titre="Sintel" data-pistes='[["Français, par Loba","sintel-loba.mp4"],["Version d’origine","sintel-original.mp4"]]'>
+      <video controls playsinline preload="metadata" poster="sintel.webp" src="sintel-loba.mp4"><track kind="subtitles" srclang="fr" label="Français" src="sintel.vtt" default></video>
+    </div>
     <div class="choix" role="group" aria-label="Son de la vidéo">
-      <button type="button" id="son-loba" data-film="sintel-loba.mp4" aria-pressed="true">Français, par Loba</button>
-      <button type="button" id="son-original" data-film="sintel-original.mp4" aria-pressed="false">Version d’origine</button>
+      <button type="button" data-piste="0" aria-pressed="true">Français, par Loba</button>
+      <button type="button" data-piste="1" aria-pressed="false">Version d’origine</button>
     </div>
   </figure>
 </section>
@@ -289,6 +291,7 @@
   <p>Avec votre accord, Google Analytics compte les visites avec des cookies. Google reçoit ces données.</p>
   <button type="button" data-accord="non">Refuser</button><button type="button" data-accord="oui">Accepter</button>
 </div>
+<script src="lecteur.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

@@ -64,15 +64,6 @@ const fond = $('#fond-film');
 const surFilm = new IntersectionObserver(([x]) => x.isIntersecting ? fond.play().catch(() => {}) : fond.pause());
 if (!calme) surFilm.observe(fond);
 
-// Démo : on change de son sans perdre l'instant de la scène.
-const film = $('#film'), sons = $$('[data-film]');
-sons.forEach(b => b.addEventListener('click', () => {
-  if (b.getAttribute('aria-pressed') === 'true') return;
-  const t = film.currentTime;
-  sons.forEach(x => x.setAttribute('aria-pressed', x === b));
-  film.src = b.dataset.film;
-  film.addEventListener('loadedmetadata', () => { film.currentTime = t; film.play().catch(() => {}); }, { once: true });
-}));
 
 $('#copier').addEventListener('click', async e => {
   const b = e.currentTarget;
