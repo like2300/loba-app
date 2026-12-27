@@ -81,13 +81,13 @@ figcaption{margin-top:12px;color:var(--gris);max-width:44ch}figcaption b{color:v
 .duo b{position:absolute;left:12px;bottom:12px;background:var(--acc);color:var(--sur);border-radius:99px;padding:6px 14px}
 .demo{margin:clamp(28px,3.4vw,52px) 0 0}.demo img{width:100%;border-radius:12px;background:#000}
 /* Lecteur : mêmes mesures et mêmes couleurs que ui/watch.slint */
-.lecteur{position:relative;overflow:hidden;border-radius:12px;background:#000;aspect-ratio:16/10;max-height:max(300px,calc(100svh - 190px));width:100%;display:grid;place-items:center;user-select:none;-webkit-user-select:none;container-type:inline-size}
+.lecteur{position:relative;overflow:hidden;border-radius:12px;background:#000;aspect-ratio:16/10;max-height:max(300px,calc(100svh - 110px));width:100%;display:grid;place-items:center;user-select:none;-webkit-user-select:none;container-type:size}
 .lecteur video{width:100%;height:100%;object-fit:contain;display:block}
 .lecteur.pret video{position:absolute;inset:36px;width:calc(100% - 72px);height:calc(100% - 72px)}
 .lecteur.plein{border-radius:0;max-height:none}.lecteur.plein video{inset:0;width:100%;height:100%}
 .lecteur:not(.veille){cursor:none}
 .l-lueur{position:absolute;inset:-12%;width:124%;height:124%;filter:blur(38px) brightness(.42);transition:opacity .3s}.sombre .l-lueur{opacity:0}
-.l-texte{position:absolute;left:6%;right:6%;bottom:7%;margin:0;text-align:center;white-space:pre-line;color:#fff;font-weight:600;font-size:clamp(16px,3cqw,54px);line-height:1.25;pointer-events:none;-webkit-text-stroke:.22em #000;paint-order:stroke fill}
+.l-texte{position:absolute;left:6%;right:6%;bottom:7%;margin:0;text-align:center;white-space:pre-line;color:#fff;font-weight:600;font-size:clamp(16px,min(3cqw,5.4cqh),54px);line-height:1.25;pointer-events:none;-webkit-text-stroke:.22em #000;paint-order:stroke fill}
 .veille .l-texte{bottom:max(122px,7%)}
 .l-haut,.l-barre,.l-centre{position:absolute;left:0;right:0;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
 .veille .l-haut,.veille .l-barre,.veille .l-centre{opacity:1;visibility:visible}
