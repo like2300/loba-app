@@ -1,0 +1,29 @@
+« Loba » veut dire « parler » en lingala.
+
+Loba lit les sous-titres d'une vidéo à voix haute, en français, avec une voix par personnage. Votre vidéo d'origine ne change jamais.
+
+# Ce qui part sur Internet
+
+Aux fournisseurs de vos clés : le texte des sous-titres et, selon le cas, le son japonais ou des images de la zone choisie. Avec une clé gratuite, un fournisseur peut utiliser ces données pour ses produits.
+
+À AniList : le nom de l'animé, pour trouver sa cover.
+
+À GitHub : le téléchargement des voix locales, une seule fois, et la recherche d'une nouvelle version au démarrage.
+
+Loba n'a pas de compte, pas de publicité et pas de mesure d'audience.
+
+# Ce qui reste sur votre appareil
+
+Vos vidéos, vos animés, les voix gardées, votre historique et vos clés. Les clés sont dans un fichier que vous seul pouvez lire. Ce fichier n'est pas chiffré.
+
+# Voix créées par une IA
+
+Les voix ne sont pas des enregistrements d'acteurs. Les traductions et les noms des personnages peuvent contenir des erreurs.
+
+# Composants
+
+Interface : Slint. Vidéo et son : FFmpeg. Moteur vocal : sherpa-onnx et ONNX Runtime. Voix locales : Supertonic 3. Covers : AniList.
+
+Les licences de ces composants sont dans le dossier /usr/share/doc/loba/licences.
+
+Deux composants sous licence MPL-2.0 sont utilisés sans modification. Leur code est ici : Eigen, https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz ; option-ext, https://crates.io/crates/option-ext.

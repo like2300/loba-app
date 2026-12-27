@@ -1,0 +1,351 @@
+// Création de la version française : sous-titres, personnages, résultat.
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme, Layout, Label, Hint, Heading, Action, Choice, IconButton, Toggle, Field, Select, Scrubber, Progress, DropFrame } from "widgets.slint";
+import { CastRow, Step, SubSource } from "types.slint";
+
+export component WorkPage inherits Rectangle {
+    in property <string> file-name;
+    in property <image> frame;
+    in property <bool> playing;
+    in property <float> position;
+    in property <float> duration: 1;
+    in property <string> caption;
+    in property <string> error;
+    in property <bool> hovering;
+    in-out property <Step> step;
+    in-out property <SubSource> sub-source;
+    in property <string> sub-file;
+    in property <bool> has-embedded;
+    in property <bool> has-sound;
+    in property <bool> subs-found;
+    in property <bool> burned-found;
+    in property <string> created-file;
+    in property <string> embedded-label;
+    in property <bool> ask-anime;
+    in-out property <string> anime-name;
+    in-out property <float> area-x;
+    in-out property <float> area-y;
+    in-out property <float> area-w;
+    in-out property <float> area-h;
+    in property <[CastRow]> cast;
+    in property <bool> cast-named;
+    in property <int> line-count;
+    in property <[string]> gemini-voices;
+    in property <[string]> local-voices;
+    in property <bool> working;
+    in property <bool> paused;
+    in property <string> work-text;
+    in property <float> work-progress;
+    in property <string> output-name;
+    in property <string> temporary;
+    out property <length> view-width: view.width;
+    out property <length> view-height: view.height;
+    callback back;
+    callback toggle-play;
+    callback seek(float);
+    callback choose-subs;
+    callback analyse;
+    callback set-main(int, bool);
+    callback set-voice(int, int);
+    callback render;
+    callback render-local;
+    callback cancel;
+    callback watch-result;
+    callback open-folder;
+
+    // La vidéo au-dessus du panneau quand la place manque.
+    property <bool> stacked: self.width < 760px;
+    property <length> pad: stacked ? 16px : 24px;
+    property <length> panel-width: stacked ? self.width : clamp(self.width * 0.36, 340px, 440px);
+    property <length> top: 60px + Layout.safe-top;
+    property <length> screen-height: stacked ? min((self.width) / screen.ratio, self.height * 0.4) : self.height - top - 72px;
+
+    pure function clock(t: float) -> string {
+        floor(t / 60) + ":" + (mod(t, 60) < 10 ? "0" : "") + floor(mod(t, 60))
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: Layout.safe-top;
+        height: 60px;
+        padding-left: root.pad - 4px;
+        padding-right: root.pad;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: @image-url("icons/back.svg"); name: "Retour"; filled: true; clicked => { root.back(); } }
+        }
+        Label { text: root.file-name; font-size: 16px; font-weight: 700; overflow: elide; horizontal-stretch: 1; }
+    }
+
+    screen := Rectangle {
+        property <float> ratio: root.frame.width > 0 ? root.frame.width / root.frame.height : 16 / 9;
+        x: root.stacked ? 0px : root.pad;
+        y: root.top;
+        width: root.stacked ? root.width : root.width - root.panel-width - 2 * root.pad;
+        height: root.screen-height;
+        background: black;
+        border-radius: root.stacked ? 0px : 16px;
+        clip: true;
+        view := Rectangle {
+            x: (screen.width - self.width) / 2;
+            y: (screen.height - self.height) / 2;
+            width: min(screen.width, screen.height * screen.ratio);
+            height: self.width / screen.ratio;
+            Image { width: 100%; height: 100%; source: root.frame; image-fit: fill; }
+            if root.caption != "" && root.sub-source != SubSource.burned && root.step != Step.done: Rectangle {
+                y: parent.height - self.height - 12px;
+                width: min(parent.width - 24px, said.preferred-width + 24px);
+                height: said.preferred-height + 12px;
+                background: #000000b0;
+                border-radius: 8px;
+                said := Text {
+                    width: min(view.width - 48px, self.preferred-width);
+                    text: root.caption;
+                    color: white;
+                    font-size: root.stacked ? 14px : 17px;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+            }
+            if root.step == Step.subtitles && root.sub-source == SubSource.burned: Rectangle {
+                x: root.area-x * parent.width;
+                y: root.area-y * parent.height;
+                width: root.area-w * parent.width;
+                height: root.area-h * parent.height;
+                border-width: 2px;
+                border-color: Theme.accent;
+                background: #62cdff26;
+            }
+            if root.step == Step.subtitles && root.sub-source == SubSource.burned: draw := TouchArea {
+                mouse-cursor: crosshair;
+                enabled: !root.working;
+                function track() {
+                    if (abs(self.mouse-x - self.pressed-x) > 8px && abs(self.mouse-y - self.pressed-y) > 8px) {
+                        root.area-x = clamp(min(self.mouse-x, self.pressed-x) / self.width, 0, 1);
+                        root.area-y = clamp(min(self.mouse-y, self.pressed-y) / self.height, 0, 1);
+                        root.area-w = clamp(max(self.mouse-x, self.pressed-x) / self.width, 0, 1) - root.area-x;
+                        root.area-h = clamp(max(self.mouse-y, self.pressed-y) / self.height, 0, 1) - root.area-y;
+                    }
+                }
+                moved => { if (self.pressed) { self.track(); } }
+            }
+        }
+    }
+    HorizontalLayout {
+        x: screen.x + (root.stacked ? 10px : 0px);
+        y: screen.y + screen.height + (root.stacked ? 2px : 10px);
+        width: screen.width - (root.stacked ? 26px : 0px);
+        height: 44px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg");
+                tip-above: true;
+                name: root.playing ? "Pause" : "Lecture";
+                clicked => { root.toggle-play(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Scrubber {
+                maximum: root.duration;
+                value: root.position;
+                live: true;
+                released(v) => { root.seek(v); }
+            }
+        }
+        Label { text: root.clock(root.position) + " / " + root.clock(root.duration); color: Theme.muted; font-size: 13px; }
+    }
+
+    panel := Rectangle {
+        x: root.width - self.width;
+        y: root.stacked ? screen.y + screen.height + 48px : root.top;
+        width: root.panel-width;
+        height: root.height - self.y;
+        property <length> foot: actions.preferred-height;
+
+        // Le contenu défile ; les boutons restent en bas, toujours visibles.
+        if !root.working && root.step != Step.characters: ScrollView {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: parent.height - panel.foot;
+            mouse-drag-pan-enabled: Layout.touch;
+            content-width: self.visible-width;
+            content-height: inner.preferred-height;
+            inner := VerticalLayout {
+                width: panel.width;
+                padding: root.pad;
+                padding-top: root.stacked ? 8px : 0px;
+                spacing: 12px;
+                if root.step == Step.subtitles: VerticalLayout {
+                    spacing: 10px;
+                    if root.ask-anime: Hint { text: "Animé (corrigez le nom s'il est faux)"; }
+                    if root.ask-anime: Field { placeholder: "Nom de l'animé"; text <=> root.anime-name; }
+                    if root.ask-anime: Rectangle { height: 4px; }
+                    Heading { text: "Où sont les sous-titres ?"; }
+                    if root.has-embedded: Choice {
+                        title: "Dans la vidéo";
+                        detail: root.embedded-label;
+                        selected: root.sub-source == SubSource.embedded;
+                        clicked => { root.sub-source = SubSource.embedded; }
+                    }
+                    Choice {
+                        title: "Dans un fichier séparé";
+                        detail: root.sub-file != "" ? root.sub-file
+                            : Layout.touch ? "SRT, ASS ou VTT." : "SRT, ASS ou VTT. Vous pouvez aussi le déposer ici.";
+                        selected: root.sub-source == SubSource.file;
+                        clicked => {
+                            root.sub-source = SubSource.file;
+                            root.choose-subs();
+                        }
+                    }
+                    Choice {
+                        title: "Incrustés dans l'image";
+                        detail: root.burned-found
+                            ? "Loba a vu du texte en bas de l'image. Vérifiez le rectangle sur un sous-titre."
+                            : "Avancez jusqu'à un sous-titre. Tracez ensuite un rectangle dessus.";
+                        selected: root.sub-source == SubSource.burned;
+                        clicked => { root.sub-source = SubSource.burned; }
+                    }
+                    Choice {
+                        title: "Pas de sous-titres";
+                        detail: root.subs-found
+                            ? "Inutile ici : la vidéo a déjà des sous-titres. L'écoute utilise beaucoup plus de quota."
+                            : "L'IA écoute le japonais, le traduit et crée le fichier avec les personnages.";
+                        enabled: root.has-sound;
+                        selected: root.sub-source == SubSource.listen;
+                        clicked => { root.sub-source = SubSource.listen; }
+                    }
+                }
+                if root.step == Step.done: VerticalLayout {
+                    spacing: 12px;
+                    Heading { text: "La version française est prête"; }
+                    Label { text: root.output-name; wrap: word-wrap; }
+                    Hint { text: "Le fichier contient trois pistes audio : français avec l'ambiance, français seul, japonais d'origine."; }
+                    if root.temporary != "": Hint {
+                        text: "Voix provisoire : " + root.temporary + ". Quand le quota revient, remettez la vraie voix avec le menu « ⋯ » de la vidéo.";
+                    }
+                }
+            }
+        }
+        if !root.working && root.step == Step.characters: VerticalLayout {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: parent.height - panel.foot;
+            padding-left: root.pad;
+            padding-top: root.stacked ? 8px : 0px;
+            spacing: 10px;
+            Heading { text: root.cast.length + " personnages, " + root.line-count + " répliques"; }
+            Hint {
+                text: root.cast-named
+                    ? "Les noms viennent des sous-titres. L'IA a choisi les personnages principaux."
+                    : "L'IA a deviné qui parle. Elle peut se tromper : vérifiez la liste.";
+            }
+            if root.created-file != "": Label {
+                text: "Fichier créé : " + root.created-file;
+                color: Theme.good;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            ListView {
+                vertical-stretch: 1;
+                min-height: 60px;
+                mouse-drag-pan-enabled: Layout.touch;
+                for row[i] in root.cast: VerticalLayout {
+                    padding-bottom: 16px;
+                    padding-right: root.pad;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Label { text: row.name; font-weight: 600; overflow: elide; horizontal-stretch: 1; min-width: 40px; }
+                        Hint { text: row.count + " rép."; vertical-alignment: center; wrap: no-wrap; }
+                        Toggle {
+                            text: "Principal";
+                            checked: row.main;
+                            horizontal-stretch: 0;
+                            width: self.preferred-width;
+                            toggled(on) => { root.set-main(i, on); }
+                        }
+                    }
+                    Select {
+                        items: row.main ? root.gemini-voices : root.local-voices;
+                        current: row.voice;
+                        selected(n) => { root.set-voice(i, n); }
+                    }
+                }
+            }
+        }
+        if root.working: VerticalLayout {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: parent.height;
+            padding: root.pad;
+            alignment: center;
+            spacing: 16px;
+            Text { text: round(root.work-progress * 100) + " %"; color: Theme.accent; font-size: 44px; font-weight: 800; }
+            Label { text: root.work-text; wrap: word-wrap; font-size: 16px; }
+            Progress { value: root.work-progress; height: 6px; }
+            Hint { text: "Vous pouvez quitter cette page. Le travail continue."; }
+            HorizontalLayout {
+                alignment: start;
+                Action { text: "Annuler"; clicked => { root.cancel(); } }
+            }
+        }
+        if !root.working: Rectangle {
+            y: parent.height - self.height;
+            height: panel.foot;
+            background: Theme.background;
+            Rectangle { y: 0; height: 1px; background: root.stacked ? Theme.line : transparent; }
+        }
+        actions := VerticalLayout {
+            y: parent.height - self.height;
+            width: 100%;
+            height: self.preferred-height;
+            padding: root.pad;
+            padding-top: 12px;
+            padding-bottom: (root.stacked ? 14px : 24px) + Layout.safe-bottom;
+            spacing: 10px;
+            if !root.working && root.error != "": Text { text: root.error; color: Theme.bad; font-size: 13px; wrap: word-wrap; }
+            if !root.working && root.step == Step.subtitles: Action {
+                text: root.sub-source == SubSource.listen ? "Créer les sous-titres" : "Trouver les personnages";
+                primary: true;
+                wide: true;
+                enabled: root.sub-source != SubSource.file || root.sub-file != "";
+                clicked => { root.analyse(); }
+            }
+            if !root.working && root.step == Step.characters && root.paused: Hint {
+                text: "Les voix déjà créées sont gardées. Relancez quand le quota revient, ou finissez avec une voix locale provisoire.";
+            }
+            if !root.working && root.step == Step.characters: Action {
+                text: root.paused ? "Relancer" : "Créer la version française";
+                primary: true;
+                wide: true;
+                clicked => { root.render(); }
+            }
+            if !root.working && root.step == Step.characters && root.paused: Action {
+                text: "Finir avec une voix locale";
+                wide: true;
+                clicked => { root.render-local(); }
+            }
+            if !root.working && root.step == Step.done: Action {
+                text: "Regarder";
+                icon: @image-url("icons/play.svg");
+                primary: true;
+                wide: true;
+                clicked => { root.watch-result(); }
+            }
+            if !root.working && root.step == Step.done: HorizontalLayout {
+                spacing: 10px;
+                Action { text: "Dossier"; wide: true; clicked => { root.open-folder(); } }
+                Action { text: "Changer les voix"; wide: true; clicked => { root.step = Step.characters; } }
+            }
+        }
+    }
+    if root.hovering: DropFrame { }
+}

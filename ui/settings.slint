@@ -1,0 +1,252 @@
+import { ScrollView, AboutSlint } from "std-widgets.slint";
+import { Theme, Layout, Label, Hint, Heading, Title, Action, Press, IconButton, Toggle, Field, Select } from "widgets.slint";
+import { KeyRow, Health, Paragraph } from "types.slint";
+import { Dialog } from "library.slint";
+
+component Row inherits Press {
+    in property <image> icon;
+    in property <string> detail;
+    height: 56px;
+    border-radius: 14px;
+    background: self.hovered ? Theme.raised : Theme.surface;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Image { width: 20px; height: 20px; source: root.icon; colorize: Theme.muted; }
+        }
+        Label { text: root.name; font-size: 15px; horizontal-stretch: 1; overflow: elide; }
+        if root.detail != "": Hint { text: root.detail; wrap: no-wrap; vertical-alignment: center; }
+        VerticalLayout {
+            alignment: center;
+            Image { width: 20px; height: 20px; source: @image-url("icons/right.svg"); colorize: Theme.muted; }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <[KeyRow]> keys;
+    in property <string> status;
+    in property <bool> status-ok;
+    in property <bool> checking;
+    in property <bool> wait-for-voice;
+    in property <bool> has-password;
+    in property <string> version;
+    callback add;
+    callback raise(int);
+    callback remove(int);
+    callback open-site(int);
+    callback set-wait(bool);
+    callback change-password;
+    callback about;
+    callback terms;
+
+    ScrollView {
+        mouse-drag-pan-enabled: Layout.touch;
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            property <length> inside: min(root.width - 2 * Layout.pad, 760px);
+            x: 0;
+            width: inside + 2 * Layout.pad;
+            padding: Layout.pad;
+            padding-top: Layout.safe-top + (Layout.phone ? 20px : 28px);
+            spacing: 12px;
+            Title { text: "Réglages"; }
+            Rectangle { height: 6px; }
+            HorizontalLayout {
+                Heading { text: "Clés"; horizontal-stretch: 1; vertical-alignment: center; }
+                Action { text: "Ajouter une clé"; icon: @image-url("icons/plus.svg"); primary: root.keys.length == 0; clicked => { root.add(); } }
+            }
+            Hint {
+                text: "Loba essaie les clés de haut en bas. Quand un quota est fini, il prend la suivante. Les clés restent sur cet appareil. Chaque clé est envoyée seulement à son fournisseur.";
+            }
+            if root.status != "": Text {
+                text: root.status;
+                wrap: word-wrap;
+                font-size: 14px;
+                color: root.checking ? Theme.muted : (root.status-ok ? Theme.good : Theme.bad);
+            }
+            for key[i] in root.keys: Rectangle {
+                border-radius: 14px;
+                background: Theme.surface;
+                height: Layout.phone ? 116px : 76px;
+                about := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: Layout.phone ? parent.width : parent.width - tools.preferred-width;
+                    height: Layout.phone ? 72px : parent.height;
+                    padding-left: 16px;
+                    padding-right: 12px;
+                    alignment: center;
+                    spacing: 3px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 9px;
+                                height: 9px;
+                                border-radius: 4.5px;
+                                background: key.health == Health.good ? Theme.good
+                                    : key.health == Health.limited ? Theme.warn
+                                    : key.health == Health.bad ? Theme.bad : Theme.muted;
+                            }
+                        }
+                        Label { text: key.provider + " · " + key.name; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                    }
+                    Hint { text: key.masked + "   " + key.roles; wrap: no-wrap; overflow: elide; }
+                    Hint { text: key.note; wrap: no-wrap; overflow: elide; }
+                }
+                tools := HorizontalLayout {
+                    x: parent.width - self.width;
+                    y: Layout.phone ? 70px : 0px;
+                    width: self.preferred-width;
+                    height: Layout.phone ? 44px : parent.height;
+                    padding-right: 10px;
+                    padding-left: 8px;
+                    spacing: Layout.phone ? 14px : 2px;
+                    VerticalLayout { alignment: center; IconButton {
+                        icon: @image-url("icons/link.svg");
+                        name: "Page des clés";
+                        tip-above: true;
+                        clicked => { root.open-site(key.site); }
+                    } }
+                    VerticalLayout { alignment: center; IconButton {
+                        icon: @image-url("icons/up.svg");
+                        name: "Monter";
+                        tip-above: true;
+                        enabled: !key.first;
+                        clicked => { root.raise(i); }
+                    } }
+                    VerticalLayout { alignment: center; IconButton {
+                        icon: @image-url("icons/trash.svg");
+                        name: "Supprimer";
+                        tip-above: true;
+                        clicked => { root.remove(i); }
+                    } }
+                }
+            }
+            Rectangle { height: 12px; }
+            Heading { text: "Voix"; }
+            Rectangle {
+                border-radius: 14px;
+                background: Theme.surface;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 6px;
+                    Toggle {
+                        text: "Attendre la vraie voix";
+                        checked: root.wait-for-voice;
+                        toggled(on) => { root.set-wait(on); }
+                    }
+                    Hint { text: "Sans quota, Loba attend au lieu de donner une voix provisoire aux personnages principaux."; }
+                }
+            }
+            Rectangle { height: 12px; }
+            Heading { text: "Loba"; }
+            if root.has-password: Row { name: "Changer le mot de passe"; icon: @image-url("icons/lock.svg"); clicked => { root.change-password(); } }
+            Row { name: "Infos sur Loba"; icon: @image-url("icons/info.svg"); detail: root.version; clicked => { root.about(); } }
+            Row { name: "Conditions d'utilisation"; icon: @image-url("icons/file.svg"); clicked => { root.terms(); } }
+        }
+    }
+}
+
+export component KeyDialog inherits Rectangle {
+    in property <[string]> providers;
+    in property <[string]> provider-roles;
+    callback add(int, string, string, string);
+    callback open-site(int);
+    callback close;
+    property <int> provider;
+    property <string> model;
+    function save() {
+        if (secret.text != "") {
+            root.add(root.provider, name.text, secret.text, root.model);
+            root.close();
+        }
+    }
+    Dialog {
+        title: "Ajouter une clé";
+        close => { root.close(); }
+        Select { items: root.providers; current: root.provider; selected(i) => { root.provider = i; } }
+        Hint { text: "Sait faire : " + root.provider-roles[root.provider] + "."; }
+        // Google est le premier fournisseur de la liste.
+        if root.provider == 0: Hint { text: "En Europe, Google demande un compte avec facturation active. Il faut avoir 18 ans."; }
+        HorizontalLayout {
+            alignment: start;
+            Action { text: "Créer une clé sur le site"; icon: @image-url("icons/link.svg"); clicked => { root.open-site(root.provider); } }
+        }
+        secret := Field {
+            placeholder: "Collez la clé ici";
+            secret: true;
+            accepted => { root.save(); }
+            init => { self.grab(); }
+        }
+        name := Field { placeholder: "Nom (facultatif)"; accepted => { root.save(); } }
+        if root.provider != 0: Field {
+            placeholder: "Modèle (facultatif)";
+            text <=> root.model;
+            accepted => { root.save(); }
+        }
+        HorizontalLayout {
+            Action { text: "Enregistrer"; primary: true; wide: Layout.phone; enabled: secret.text != ""; clicked => { root.save(); } }
+            if !Layout.phone: Rectangle { }
+        }
+    }
+}
+
+// Page de texte : infos, ou conditions d'utilisation.
+export component TextPage inherits Rectangle {
+    in property <string> title;
+    in property <[Paragraph]> text;
+    in property <string> version;
+    callback back;
+    ScrollView {
+        mouse-drag-pan-enabled: Layout.touch;
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            x: 0;
+            width: min(root.width, 720px + 2 * Layout.pad);
+            padding: Layout.pad;
+            padding-top: Layout.safe-top + (Layout.phone ? 12px : 20px);
+            padding-bottom: 40px;
+            spacing: 12px;
+            HorizontalLayout {
+                alignment: start;
+                IconButton { icon: @image-url("icons/back.svg"); name: "Retour"; filled: true; clicked => { root.back(); } }
+            }
+            if root.version != "": HorizontalLayout {
+                spacing: 18px;
+                padding-top: 6px;
+                padding-bottom: 6px;
+                Image { width: 72px; height: 72px; source: @image-url("../paquet/loba.svg"); }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Title { text: "Loba"; }
+                    Hint { text: "Version " + root.version; }
+                }
+            }
+            if root.version == "": Title { text: root.title; wrap: word-wrap; }
+            for p in root.text: VerticalLayout {
+                padding-top: p.heading ? 12px : 0px;
+                Text {
+                    text: p.text;
+                    color: p.heading ? Theme.text : #c6cad3;
+                    font-size: p.heading ? 18px : 15px;
+                    font-weight: p.heading ? 700 : 400;
+                    wrap: word-wrap;
+                }
+            }
+            if root.version != "": HorizontalLayout {
+                alignment: start;
+                padding-top: 16px;
+                AboutSlint { width: 180px; height: 110px; }
+            }
+        }
+    }
+}

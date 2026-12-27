@@ -1,0 +1,605 @@
+import { ListView } from "std-widgets.slint";
+
+export global Theme {
+    out property <color> background: #0d0e11;
+    out property <color> side: #131418;
+    out property <color> surface: #1a1c21;
+    out property <color> raised: #282b33;
+    out property <color> line: #2c2f37;
+    out property <color> text: #f4f5f7;
+    out property <color> muted: #9ca1ad;
+    out property <color> accent: #62cdff;
+    out property <color> on-accent: #06222e;
+    out property <color> good: #7fd1a0;
+    out property <color> warn: #f2c46d;
+    out property <color> bad: #ff8b8b;
+}
+
+// Tous les écrans lisent ici la place disponible. App met ces valeurs à jour.
+export global Layout {
+    // Une colonne, barre d'onglets en bas.
+    in-out property <bool> phone;
+    // Barre latérale réduite aux icônes.
+    in-out property <bool> rail;
+    // Écran tactile : pas de survol, et un appui montre les commandes du lecteur.
+    in-out property <bool> touch;
+    // Bords couverts par le système (encoche, barre de gestes).
+    in-out property <length> safe-top;
+    in-out property <length> safe-bottom;
+    // Vrai quand le système réduit l'application à une petite fenêtre : seule la vidéo reste.
+    in-out property <bool> pip;
+    out property <length> pad: phone ? 16px : 32px;
+    out property <length> control: phone || touch ? 46px : 40px;
+}
+
+export component Label inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+export component Hint inherits Text {
+    color: Theme.muted;
+    font-size: 13px;
+    wrap: word-wrap;
+}
+
+export component Heading inherits Text {
+    color: Theme.text;
+    font-size: 20px;
+    font-weight: 700;
+    wrap: word-wrap;
+}
+
+// Grand titre en haut d'une page.
+export component Title inherits Text {
+    color: Theme.text;
+    font-size: Layout.phone ? 28px : 32px;
+    font-weight: 800;
+    overflow: elide;
+}
+
+// Zone qui réagit au clic, au toucher et au clavier.
+export component Press inherits Rectangle {
+    in property <string> name;
+    in property <bool> enabled: true;
+    in property <length> ring: root.border-radius;
+    out property <bool> hovered: touch.has-hover && root.enabled && !Layout.touch;
+    out property <bool> pressed: touch.pressed;
+    out property <bool> focused: focus.has-focus;
+    callback clicked;
+
+    accessible-role: button;
+    accessible-label: name;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    @children
+    if focus.has-focus: Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.ring;
+        border-width: 2px;
+        border-color: Theme.text;
+    }
+}
+
+export component Action inherits Press {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary;
+    // Occupe toute la largeur offerte.
+    in property <bool> wide;
+
+    name: text;
+    height: Layout.control;
+    min-width: row.preferred-width;
+    horizontal-stretch: wide ? 1 : 0;
+    border-radius: self.height / 2;
+    background: primary
+        ? (self.hovered ? Theme.accent.brighter(15%) : Theme.accent)
+        : (self.hovered ? Theme.raised.brighter(20%) : Theme.raised);
+    opacity: !root.enabled ? 0.4 : (self.pressed ? 0.75 : 1);
+
+    row := HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 8px;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 18px;
+                height: 18px;
+                source: root.icon;
+                colorize: root.primary ? Theme.on-accent : Theme.text;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.primary ? Theme.on-accent : Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// Choix unique : un cercle, un titre, une explication.
+export component Choice inherits Press {
+    in property <string> title;
+    in property <string> detail;
+    in property <bool> selected;
+
+    name: title;
+    border-radius: 14px;
+    border-width: selected ? 2px : 0px;
+    border-color: Theme.accent;
+    background: self.hovered ? Theme.raised : Theme.surface;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: radio-button;
+    accessible-checked: selected;
+
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Label { text: root.title; font-weight: 600; wrap: word-wrap; }
+            Hint { text: root.detail; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 20px;
+                height: 20px;
+                source: @image-url("icons/check.svg");
+                colorize: Theme.accent;
+                visible: root.selected;
+            }
+        }
+    }
+}
+
+// Bouton sans texte. Le nom sert aux lecteurs d'écran et s'affiche au survol.
+export component IconButton inherits Press {
+    in property <image> icon;
+    in property <bool> active;
+    in property <bool> tip-above;
+    in property <bool> filled;
+    in property <length> size: 40px;
+    in property <length> icon-size: 22px;
+    in property <color> tint: active ? Theme.accent : Theme.text;
+
+    width: size;
+    height: size;
+    border-radius: self.width / 2;
+    background: self.hovered || self.pressed ? #ffffff26 : filled ? #ffffff14 : transparent;
+    opacity: root.enabled ? 1 : 0.35;
+
+    Image {
+        width: root.icon-size;
+        height: root.icon-size;
+        source: root.icon;
+        colorize: root.tint;
+    }
+    if root.hovered: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.tip-above ? -30px : parent.height + 4px;
+        width: tip.preferred-width + 14px;
+        height: 24px;
+        border-radius: 6px;
+        background: #000000d8;
+        tip := Text { text: root.name; color: white; font-size: 12px; }
+    }
+}
+
+export component Toggle inherits Press {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled(bool);
+
+    name: text;
+    min-height: 32px;
+    border-radius: 8px;
+    accessible-role: switch;
+    accessible-checked: checked;
+    clicked => { root.toggled(!root.checked); }
+
+    HorizontalLayout {
+        spacing: 10px;
+        Label { text: root.text; wrap: word-wrap; horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 44px;
+                height: 26px;
+                border-radius: 13px;
+                background: root.checked ? Theme.accent : Theme.raised;
+                Rectangle {
+                    x: root.checked ? 21px : 3px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 10px;
+                    background: white;
+                    animate x { duration: 120ms; easing: ease-out; }
+                }
+            }
+        }
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <bool> secret;
+    in property <image> icon;
+    in property <bool> clearable;
+    callback edited;
+    callback accepted;
+    public function grab() { input.focus(); }
+
+    height: Layout.control;
+    border-radius: 12px;
+    background: Theme.raised;
+    border-width: input.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 8px;
+        spacing: 10px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image { width: 18px; height: 18px; source: root.icon; colorize: Theme.muted; }
+        }
+        ContextMenuArea {
+            horizontal-stretch: 1;
+            enabled: true;
+            Menu {
+                MenuItem { title: "Coller"; activated => { input.paste(); root.edited(); } }
+                MenuItem { title: "Copier"; enabled: !root.secret; activated => { input.copy(); } }
+                MenuItem { title: "Couper"; enabled: !root.secret; activated => { input.cut(); root.edited(); } }
+                MenuItem { title: "Tout sélectionner"; activated => { input.select-all(); } }
+            }
+            box := Rectangle {
+                clip: true;
+                if root.text == "": Text {
+                    x: 0;
+                    width: 100%;
+                    text: root.placeholder;
+                    color: Theme.muted;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                input := TextInput {
+                    property <length> shift;
+                    x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.shift));
+                    width: max(parent.width - self.text-cursor-width, self.preferred-width);
+                    height: 100%;
+                    color: Theme.text;
+                    selection-background-color: Theme.accent.with-alpha(0.4);
+                    selection-foreground-color: Theme.text;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    input-type: root.secret ? InputType.password : InputType.text;
+                    accessible-role: text-input;
+                    accessible-label: root.placeholder;
+                    edited => { root.edited(); }
+                    accepted => { root.accepted(); }
+                    cursor-position-changed(at) => {
+                        if (at.x + self.shift < 0px) {
+                            self.shift = -at.x;
+                        } else if (at.x + self.shift > box.width - self.text-cursor-width) {
+                            self.shift = box.width - at.x - self.text-cursor-width;
+                        }
+                    }
+                }
+            }
+        }
+        if root.clearable && root.text != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                size: 28px;
+                icon-size: 14px;
+                icon: @image-url("icons/close.svg");
+                name: "Effacer";
+                clicked => { input.text = ""; root.edited(); }
+            }
+        }
+    }
+}
+
+// Liste déroulante, assez grande pour le doigt.
+export component Select inherits Press {
+    in property <[string]> items;
+    in property <int> current;
+    callback selected(int);
+
+    name: current >= 0 && current < items.length ? items[current] : "Choisir";
+    height: Layout.control;
+    border-radius: 12px;
+    background: self.hovered ? Theme.raised.brighter(20%) : Theme.raised;
+    accessible-role: combobox;
+    clicked => { popup.show(); }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 8px;
+        Label { text: root.name; overflow: elide; horizontal-stretch: 1; min-width: 40px; }
+        VerticalLayout {
+            alignment: center;
+            Image { width: 20px; height: 20px; source: @image-url("icons/down.svg"); colorize: Theme.muted; }
+        }
+    }
+    popup := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: root.width;
+        height: min(root.items.length * Layout.control, 7 * Layout.control) + 12px;
+        Rectangle {
+            border-radius: 14px;
+            background: #23262d;
+            border-width: 1px;
+            border-color: #ffffff20;
+            ListView {
+                x: 6px;
+                y: 6px;
+                width: parent.width - 12px;
+                height: parent.height - 12px;
+                content-y: -max(0, min(root.current - 2, root.items.length - 7)) * Layout.control;
+                for item[i] in root.items: Press {
+                    height: Layout.control;
+                    border-radius: 9px;
+                    name: item;
+                    background: self.hovered ? #ffffff18 : transparent;
+                    clicked => { root.selected(i); popup.close(); }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 14px;
+                        spacing: 8px;
+                        Label { text: item; overflow: elide; horizontal-stretch: 1; color: i == root.current ? Theme.accent : Theme.text; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component Progress inherits Rectangle {
+    in property <float> value;
+    height: 4px;
+    border-radius: self.height / 2;
+    background: #ffffff2a;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.value, 0, 1);
+        border-radius: self.height / 2;
+        background: Theme.accent;
+    }
+}
+
+// Barre fine. Pendant le glissement, seule la barre bouge ; on se déplace au relâchement.
+export component Scrubber inherits Rectangle {
+    in property <float> value;
+    in property <float> maximum: 1;
+    out property <bool> dragging: touch.pressed;
+    out property <float> target: clamp(touch.mouse-x / root.width, 0, 1) * root.maximum;
+    in property <bool> live;
+    callback released(float);
+    property <float> shown: (dragging ? target : value) / max(root.maximum, 0.001);
+    property <bool> near: touch.pressed || Layout.touch || touch.has-hover;
+
+    height: Layout.touch ? 32px : 20px;
+    accessible-role: slider;
+    accessible-value: value;
+    Rectangle {
+        height: root.near ? 6px : 4px;
+        border-radius: self.height / 2;
+        background: #ffffff40;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(root.shown, 0, 1);
+            border-radius: self.height / 2;
+            background: Theme.accent;
+        }
+    }
+    if root.near: Rectangle {
+        x: clamp(root.shown, 0, 1) * parent.width - 7px;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: white;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        moved => { if (self.pressed && root.live) { root.released(root.target); } }
+        clicked => { root.released(root.target); }
+    }
+}
+
+// Image aux coins arrondis, avec une lettre ou un cadenas sans image.
+export component Picture inherits Rectangle {
+    in property <image> picture;
+    in property <bool> has-picture;
+    in property <bool> locked;
+    in property <bool> marked;
+    in property <string> letter;
+    in property <bool> hovered;
+    in property <bool> playable;
+    in property <float> progress;
+    border-radius: 12px;
+    clip: true;
+    background: Theme.raised;
+    if root.has-picture && !root.locked: Image {
+        width: 100%;
+        height: 100%;
+        source: root.picture;
+        image-fit: cover;
+    }
+    if !root.has-picture && !root.locked: Text {
+        text: root.letter;
+        color: Theme.accent;
+        font-size: min(root.width, root.height) * 0.36;
+        font-weight: 800;
+    }
+    if root.locked: Image {
+        width: 36px;
+        height: 36px;
+        source: @image-url("icons/lock.svg");
+        colorize: Theme.muted;
+    }
+    if root.marked: Rectangle {
+        x: parent.width - 38px;
+        y: 8px;
+        width: 30px;
+        height: 30px;
+        border-radius: 15px;
+        background: #000000b0;
+        Image { width: 16px; height: 16px; source: @image-url("icons/lock.svg"); }
+    }
+    if root.hovered: Rectangle { width: 100%; height: 100%; background: #00000050; }
+    if root.hovered && root.playable: Rectangle {
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        background: #000000a0;
+        Image { width: 24px; height: 24px; source: @image-url("icons/play.svg"); }
+    }
+    if root.progress > 0.01 && !root.locked: Progress {
+        x: 8px;
+        y: parent.height - 12px;
+        width: parent.width - 16px;
+        value: root.progress;
+    }
+}
+
+export struct MenuEntry { text: string, icon: image, danger: bool, enabled: bool }
+
+// Menu d'actions : près du bouton sur un grand écran, en bas sur un téléphone.
+export component ActionMenu inherits Rectangle {
+    in property <string> title;
+    in property <[MenuEntry]> entries;
+    in property <length> at-x;
+    in property <length> at-y;
+    callback chosen(int);
+    callback close;
+
+    background: Layout.phone ? #000000a0 : transparent;
+    TouchArea { clicked => { root.close(); } }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.close(); return accept; }
+            return reject;
+        }
+    }
+    Rectangle {
+        width: Layout.phone ? root.width - 16px : 270px;
+        height: rows.preferred-height;
+        x: Layout.phone ? 8px : clamp(root.at-x - self.width, 8px, root.width - self.width - 8px);
+        y: Layout.phone ? root.height - self.height - 8px : clamp(root.at-y, 8px, root.height - self.height - 8px);
+        border-radius: 16px;
+        background: #23262d;
+        border-width: 1px;
+        border-color: #ffffff20;
+        TouchArea { }
+        rows := VerticalLayout {
+            padding: 6px;
+            if Layout.phone: Hint { text: root.title; height: 38px; horizontal-alignment: center; vertical-alignment: center; wrap: no-wrap; overflow: elide; }
+            for e[i] in root.entries: Press {
+                height: Layout.phone ? 52px : 42px;
+                border-radius: 11px;
+                name: e.text;
+                enabled: e.enabled;
+                opacity: e.enabled ? 1 : 0.4;
+                background: self.hovered || self.pressed ? #ffffff18 : transparent;
+                clicked => { root.chosen(i); }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image { width: 20px; height: 20px; source: e.icon; colorize: e.danger ? Theme.bad : Theme.text; }
+                    }
+                    Label { text: e.text; font-size: 15px; horizontal-stretch: 1; color: e.danger ? Theme.bad : Theme.text; }
+                }
+            }
+        }
+    }
+}
+
+// Rangée qui défile sur le côté.
+export component Shelf inherits VerticalLayout {
+    in property <string> title;
+    in property <string> link;
+    in property <length> row-height;
+    in property <length> content-width;
+    callback follow;
+    spacing: 14px;
+    HorizontalLayout {
+        height: 32px;
+        padding-left: Layout.pad;
+        padding-right: Layout.pad;
+        spacing: 4px;
+        Heading { text: root.title; vertical-alignment: center; wrap: no-wrap; overflow: elide; horizontal-stretch: 1; }
+        if root.link != "": Press {
+            width: more.preferred-width + 16px;
+            border-radius: 8px;
+            name: root.link;
+            clicked => { root.follow(); }
+            more := Label { text: root.link; color: Theme.accent; font-weight: 600; }
+        }
+        if !Layout.phone && !Layout.touch && root.content-width > flick.width: IconButton {
+            size: 32px;
+            icon: @image-url("icons/left.svg");
+            name: "Avant";
+            enabled: flick.content-x < 0px;
+            clicked => { flick.content-x = min(0px, flick.content-x + flick.width * 0.8); }
+        }
+        if !Layout.phone && !Layout.touch && root.content-width > flick.width: IconButton {
+            size: 32px;
+            icon: @image-url("icons/right.svg");
+            name: "Après";
+            enabled: flick.content-x > flick.width - root.content-width;
+            clicked => { flick.content-x = max(flick.width - root.content-width, flick.content-x - flick.width * 0.8); }
+        }
+    }
+    flick := Flickable {
+        height: root.row-height;
+        content-width: max(root.content-width, self.width);
+        content-height: self.height;
+        @children
+    }
+}
+
+// Bordure qui dit où déposer un fichier.
+export component DropFrame inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    border-width: 3px;
+    border-color: Theme.accent;
+    background: #62cdff18;
+}

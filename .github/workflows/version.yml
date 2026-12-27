@@ -1,0 +1,90 @@
+# Teste et fabrique le paquet. Sur main, dans un dépôt public, un nouveau numéro dans Cargo.toml publie une version.
+name: Version
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Pour publier la première fois, après l'ouverture du dépôt.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SHERPA: sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2
+  SHERPA_SHA256: 26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed
+
+jobs:
+  paquet:
+    runs-on: ubuntu-latest
+    # Même base que Linux Mint 21 : une glibc plus récente ne marcherait pas chez l'utilisateur.
+    container: ubuntu:22.04
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      SHERPA_ONNX_ARCHIVE_DIR: /opt/sherpa
+    steps:
+      - name: Outils
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends build-essential ca-certificates curl git \
+            pkg-config libasound2-dev libfontconfig-dev ffmpeg
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: Moteur vocal
+        run: |
+          mkdir -p /opt/sherpa
+          cd /opt/sherpa
+          curl -fsSLO "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/$SHERPA"
+          echo "$SHERPA_SHA256  $SHERPA" | sha256sum -c
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - run: ./paquet/creer-deb.sh
+      - name: Le paquet s'installe
+        run: |
+          apt-get install -y -q --no-install-recommends ./loba_*.deb
+          loba --aide
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paquet
+          path: loba_*.deb
+          if-no-files-found: error
+
+  publier:
+    # Rien n'est publié tant que le dépôt est privé.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: paquet
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: paquet
+      - name: Le moteur espeak-ng (GPL) est absent
+        run: |
+          dpkg-deb -x loba_*.deb contenu
+          if grep -aq ESPEAK_DATA_PATH contenu/usr/bin/loba; then
+            echo "::error::Le programme contient espeak-ng. Sa licence GPL est incompatible avec celle de Loba."
+            exit 1
+          fi
+      - name: Publier si le numéro est nouveau
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "La version $version existe déjà."
+            exit 0
+          fi
+          gh release create "v$version" "loba_${version}_amd64.deb" \
+            --target "$GITHUB_SHA" --title "Loba $version" --generate-notes

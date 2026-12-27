@@ -1,0 +1,521 @@
+import { Theme, Layout } from "widgets.slint";
+import {
+    SeriesCard, EpisodeCard, RecentCard, VoiceRow, CoverRow, KeyRow, CastRow, Paragraph,
+    Health, Page, Dialog, Step, SubSource
+} from "types.slint";
+import { Sidebar, TabBar, JobCard, Notice } from "shell.slint";
+import { BoardPage } from "board.slint";
+import { LibraryPage, SeriesPage, SeriesDialog, PasswordDialog } from "library.slint";
+import { WorkPage } from "work.slint";
+import { SettingsPage, KeyDialog, TextPage } from "settings.slint";
+import { WatchPage, VideoOnly, MiniWindow } from "watch.slint";
+import { UpdateBar, UpdateStep } from "update.slint";
+export { Layout, MiniWindow, UpdateStep }
+export {
+    SeriesCard, EpisodeCard, RecentCard, VoiceRow, CoverRow, KeyRow, CastRow, Paragraph,
+    Health, Page, Dialog, Step, SubSource
+}
+
+export component App inherits Window {
+    title: "Loba";
+    icon: @image-url("../paquet/loba.svg");
+    preferred-width: 1160px;
+    preferred-height: 760px;
+    min-width: 340px;
+    min-height: 340px;
+    background: Theme.background;
+    default-font-size: 14px;
+
+    in-out property <Page> page: Page.home;
+    in-out property <Dialog> dialog;
+    in-out property <Step> step;
+    in property <[SeriesCard]> library;
+    in property <SeriesCard> series;
+    in property <[EpisodeCard]> episodes;
+    in property <[VoiceRow]> voices;
+    in property <bool> has-password;
+    in-out property <string> dialog-name;
+    in-out property <image> dialog-cover;
+    in-out property <bool> dialog-has-cover;
+    in-out property <string> dialog-error;
+
+    in property <image> glow;
+    in property <[string]> audio-tracks;
+    in property <int> audio-index;
+    in property <[string]> subtitle-tracks;
+    in property <int> subtitle-index;
+    in property <string> skip-label;
+    in property <bool> has-next;
+    in property <float> volume;
+    in property <bool> is-fullscreen;
+    in property <bool> ambience;
+    // Taille d'affichage de la vidéo, lue par le moteur.
+    out property <length> view-width: Layout.pip ? self.width : page == Page.watch ? watch-width : work-width;
+    out property <length> view-height: Layout.pip ? self.height : page == Page.watch ? watch-height : work-height;
+    property <length> watch-width;
+    property <length> watch-height;
+    property <length> work-width;
+    property <length> work-height;
+
+    in property <bool> unlocked;
+    callback lock-now;
+    callback go-back;
+    callback open-series(string);
+    callback edit-series;
+    callback new-series;
+    callback save-series(string);
+    callback remove-series;
+    callback toggle-series-lock;
+    callback choose-cover;
+    callback password-entered(string, string);
+    callback change-password;
+    callback play-episode(string);
+    callback episode-folder(string);
+    callback redo-episode(string);
+    callback forget-episode(string);
+    callback lock-episode(string);
+    callback set-known-voice(int, int);
+    callback forget-known-voice(int);
+    callback jump(float);
+    callback select-audio(int);
+    callback select-subtitles(int);
+    callback skip;
+    callback next-episode;
+    callback set-volume(float);
+    callback toggle-fullscreen;
+    callback toggle-ambience;
+    in-out property <string> error;
+    in property <string> file-name;
+    in property <bool> hovering;
+
+    in property <image> frame;
+    in property <bool> playing;
+    in property <float> position;
+    in property <float> duration: 1;
+    in property <string> caption;
+
+    in-out property <SubSource> sub-source: SubSource.file;
+    in property <string> sub-file;
+    in property <bool> has-embedded;
+    in property <bool> has-sound;
+    // Fichier de sous-titres écrit par Loba, vide sinon.
+    in property <string> created-file;
+    in property <string> embedded-label;
+    in-out property <float> area-x: 0.1;
+    in-out property <float> area-y: 0.76;
+    in-out property <float> area-w: 0.8;
+    in-out property <float> area-h: 0.2;
+
+    in property <[CastRow]> cast;
+    in property <bool> cast-named;
+    in property <int> line-count;
+    in property <[string]> gemini-voices;
+    in property <[string]> local-voices;
+
+    in property <bool> working;
+    in property <string> work-text;
+    in property <float> work-progress;
+    in property <string> output-name;
+
+    in property <[KeyRow]> keys;
+    in property <string> key-status;
+    in property <bool> key-ok;
+
+    callback open-file;
+    callback toggle-play;
+    callback seek(float);
+    callback choose-subs;
+    callback analyse;
+    callback set-main(int, bool);
+    callback set-voice(int, int);
+    callback render;
+    callback render-local;
+    callback restore-voices(string);
+    callback name-typed;
+    in-out property <string> anime-name;
+    in property <bool> ask-anime;
+    callback search-covers(string);
+    callback pick-cover(int);
+    in property <[CoverRow]> covers;
+    in property <bool> searching;
+    in property <bool> paused;
+    in property <string> temporary;
+    in property <bool> subs-found;
+    in-out property <bool> burned-found;
+    in property <[string]> providers;
+    in property <[string]> provider-roles;
+    in property <bool> wait-for-voice;
+    callback set-wait-for-voice(bool);
+    callback cancel;
+    callback watch-result;
+    callback open-folder;
+    callback add-key(int, string, string, string);
+    callback raise-key(int);
+    callback remove-key(int);
+    callback open-key-site(int);
+    in property <bool> key-checking;
+
+    // Accueil.
+    in property <bool> has-hero;
+    in property <bool> hero-upcoming;
+    in property <RecentCard> hero;
+    in property <[RecentCard]> resume;
+    in property <[RecentCard]> latest;
+    // Animés qui portent le nom cherché.
+    in property <[SeriesCard]> shown-library;
+    in-out property <string> filter;
+    callback filter-edited;
+    callback play-recent(string, string);
+
+    // Traduction ouverte. Elle continue quand on change de page.
+    in property <bool> has-job;
+    in property <string> job-title;
+    in property <string> job-text;
+    in property <string> work-error;
+    callback open-job;
+    callback close-job;
+
+    in-out property <UpdateStep> update-step;
+    in property <string> update-version;
+    in property <string> update-message;
+    in property <float> update-progress;
+    callback install-update;
+    callback restart;
+
+    in-out property <string> notice;
+    callback navigate(Page);
+    // La vidéo passe dans la petite fenêtre.
+    callback shrink;
+    // Couleurs de la cover, derrière le titre d'un animé.
+    in property <image> series-glow;
+    in property <string> version;
+    in property <[Paragraph]> about-text;
+    in property <[Paragraph]> terms-text;
+
+    function measure() {
+        Layout.phone = root.width < 700px;
+        Layout.rail = root.width < 1000px;
+    }
+    init => { root.measure(); }
+    changed width => { root.measure(); }
+
+    changed page => {
+        if (root.page != Page.watch) { keys.focus(); }
+    }
+    // Le bouton retour d'un téléphone arrive ici, comme la touche Échap.
+    keys := FocusScope {
+        init => { self.focus(); }
+        focus-on-click: false;
+        key-pressed(e) => { return root.leave(e.text); }
+    }
+    function leave(key: string) -> EventResult {
+        if (key != Key.Back && key != Key.Escape) {
+            return reject;
+        }
+        if (root.dialog != Dialog.none) {
+            root.dialog = Dialog.none;
+            return accept;
+        }
+        // Sur l'accueil, le système décide.
+        if (root.page == Page.home) {
+            return reject;
+        }
+        root.go-back();
+        return accept;
+    }
+
+    property <bool> framed: page != Page.watch && page != Page.work && !Layout.pip;
+
+    HorizontalLayout {
+        if root.framed && !Layout.phone: Sidebar {
+            page: root.page;
+            unlocked: root.unlocked;
+            go(p) => { root.navigate(p); }
+            translate => { root.open-file(); }
+            lock => { root.lock-now(); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            // Sans contenu extensible, Slint réduirait la fenêtre.
+            Rectangle {
+                horizontal-stretch: 1;
+                vertical-stretch: 1;
+                min-width: 0;
+                min-height: 0;
+                preferred-width: 0;
+                preferred-height: 0;
+                clip: true;
+                if root.page == Page.home && !Layout.pip: BoardPage {
+                    width: 100%;
+                    height: 100%;
+                    has-hero: root.has-hero;
+                    hero-upcoming: root.hero-upcoming;
+                    hero: root.hero;
+                    resume: root.resume;
+                    latest: root.latest;
+                    series: root.library;
+                    keys: root.keys;
+                    hovering: root.hovering;
+                    has-job: root.has-job;
+                    job-title: root.job-title;
+                    job-text: root.job-text;
+                    working: root.working;
+                    job-alert: root.work-error != "" && !root.working;
+                    job-progress: root.work-progress;
+                    play(s, e) => { root.play-recent(s, e); }
+                    open(id) => { root.open-series(id); }
+                    open-job => { root.open-job(); }
+                    close-job => { root.close-job(); }
+                    all => { root.navigate(Page.library); }
+                    open-keys => {
+                        root.navigate(Page.settings);
+                        if (root.keys.length == 0) { root.dialog = Dialog.key; }
+                    }
+                    translate => { root.open-file(); }
+                }
+                if root.page == Page.library && !Layout.pip: LibraryPage {
+                    width: 100%;
+                    height: 100%;
+                    series: root.shown-library;
+                    filter <=> root.filter;
+                    hovering: root.hovering;
+                    unlocked: root.unlocked;
+                    filter-edited => { root.filter-edited(); }
+                    open(id) => { root.open-series(id); }
+                    create => { root.new-series(); }
+                    lock => { root.lock-now(); }
+                }
+                if root.page == Page.series && !Layout.pip: SeriesPage {
+                    width: 100%;
+                    height: 100%;
+                    series: root.series;
+                    episodes: root.episodes;
+                    voices: root.voices;
+                    gemini-voices: root.gemini-voices;
+                    local-voices: root.local-voices;
+                    glow: root.series-glow;
+                    hovering: root.hovering;
+                    back => { root.go-back(); }
+                    edit => { root.edit-series(); }
+                    play(id) => { root.play-episode(id); }
+                    folder(id) => { root.episode-folder(id); }
+                    redo(id) => { root.redo-episode(id); }
+                    restore(id) => { root.restore-voices(id); }
+                    forget(id) => { root.forget-episode(id); }
+                    lock-episode(id) => { root.lock-episode(id); }
+                    add-video => { root.open-file(); }
+                    set-voice(i, v) => { root.set-known-voice(i, v); }
+                    forget-voice(i) => { root.forget-known-voice(i); }
+                }
+                if root.page == Page.settings && !Layout.pip: SettingsPage {
+                    width: 100%;
+                    height: 100%;
+                    keys: root.keys;
+                    status: root.key-status;
+                    status-ok: root.key-ok;
+                    checking: root.key-checking;
+                    wait-for-voice: root.wait-for-voice;
+                    has-password: root.has-password;
+                    version: root.version;
+                    add => { root.dialog = Dialog.key; }
+                    raise(i) => { root.raise-key(i); }
+                    remove(i) => { root.remove-key(i); }
+                    open-site(i) => { root.open-key-site(i); }
+                    set-wait(on) => { root.set-wait-for-voice(on); }
+                    change-password => { root.change-password(); }
+                    about => { root.navigate(Page.about); }
+                    terms => { root.navigate(Page.terms); }
+                }
+                if (root.page == Page.about || root.page == Page.terms) && !Layout.pip: TextPage {
+                    width: 100%;
+                    height: 100%;
+                    title: "Conditions d'utilisation";
+                    text: root.page == Page.about ? root.about-text : root.terms-text;
+                    version: root.page == Page.about ? root.version : "";
+                    back => { root.navigate(Page.settings); }
+                }
+                if root.page == Page.work && !Layout.pip: WorkPage {
+                    width: 100%;
+                    height: 100%;
+                    file-name: root.job-title;
+                    frame: root.frame;
+                    playing: root.playing;
+                    position: root.position;
+                    duration: root.duration;
+                    caption: root.caption;
+                    error: root.work-error;
+                    hovering: root.hovering;
+                    step <=> root.step;
+                    sub-source <=> root.sub-source;
+                    sub-file: root.sub-file;
+                    has-embedded: root.has-embedded;
+                    has-sound: root.has-sound;
+                    subs-found: root.subs-found;
+                    burned-found: root.burned-found;
+                    created-file: root.created-file;
+                    embedded-label: root.embedded-label;
+                    ask-anime: root.ask-anime;
+                    anime-name <=> root.anime-name;
+                    area-x <=> root.area-x;
+                    area-y <=> root.area-y;
+                    area-w <=> root.area-w;
+                    area-h <=> root.area-h;
+                    cast: root.cast;
+                    cast-named: root.cast-named;
+                    line-count: root.line-count;
+                    gemini-voices: root.gemini-voices;
+                    local-voices: root.local-voices;
+                    working: root.working;
+                    paused: root.paused;
+                    work-text: root.work-text;
+                    work-progress: root.work-progress;
+                    output-name: root.output-name;
+                    temporary: root.temporary;
+                    init => { root.work-width = self.view-width; root.work-height = self.view-height; }
+                    changed view-width => { root.work-width = self.view-width; }
+                    changed view-height => { root.work-height = self.view-height; }
+                    back => { root.go-back(); }
+                    toggle-play => { root.toggle-play(); }
+                    seek(t) => { root.seek(t); }
+                    choose-subs => { root.choose-subs(); }
+                    analyse => { root.analyse(); }
+                    set-main(i, on) => { root.set-main(i, on); }
+                    set-voice(i, v) => { root.set-voice(i, v); }
+                    render => { root.render(); }
+                    render-local => { root.render-local(); }
+                    cancel => { root.cancel(); }
+                    watch-result => { root.watch-result(); }
+                    open-folder => { root.open-folder(); }
+                }
+            }
+            if root.framed && root.update-step != UpdateStep.none && !root.working: VerticalLayout {
+                padding-left: Layout.phone ? 10px : 24px;
+                padding-right: Layout.phone ? 10px : 24px;
+                padding-top: 8px;
+                padding-bottom: Layout.phone ? 8px : 16px;
+                UpdateBar {
+                    step: root.update-step;
+                    version: root.update-version;
+                    message: root.update-message;
+                    progress: root.update-progress;
+                    install => { root.install-update(); }
+                    restart => { root.restart(); }
+                    later => { root.update-step = UpdateStep.none; }
+                }
+            }
+            if root.framed && root.has-job && root.page != Page.home: VerticalLayout {
+                padding-left: Layout.phone ? 10px : 24px;
+                padding-right: Layout.phone ? 10px : 24px;
+                padding-top: 8px;
+                padding-bottom: Layout.phone ? 8px : 16px;
+                JobCard {
+                    title: root.job-title;
+                    text: root.job-text;
+                    working: root.working;
+                    progress: root.work-progress;
+                    alert: root.work-error != "" && !root.working;
+                    closable: !root.working;
+                    clicked => { root.open-job(); }
+                    dismiss => { root.close-job(); }
+                }
+            }
+            if root.framed && Layout.phone: TabBar {
+                page: root.page;
+                go(p) => { root.navigate(p); }
+                translate => { root.open-file(); }
+            }
+        }
+    }
+
+    if root.page == Page.watch && !Layout.pip: watch := WatchPage {
+        width: 100%;
+        height: 100%;
+        title: root.file-name;
+        frame: root.frame;
+        glow: root.glow;
+        playing: root.playing;
+        position: root.position;
+        duration: root.duration;
+        caption: root.caption;
+        audio-tracks: root.audio-tracks;
+        audio-index: root.audio-index;
+        subtitle-tracks: root.subtitle-tracks;
+        subtitle-index: root.subtitle-index;
+        skip-label: root.skip-label;
+        has-next: root.has-next;
+        volume: root.volume;
+        fullscreen: root.is-fullscreen;
+        ambience: root.ambience;
+        init => { root.watch-width = self.view-width; root.watch-height = self.view-height; }
+        changed view-width => { root.watch-width = self.view-width; }
+        changed view-height => { root.watch-height = self.view-height; }
+        toggle-play => { root.toggle-play(); }
+        seek(t) => { root.seek(t); }
+        jump(t) => { root.jump(t); }
+        select-audio(i) => { root.select-audio(i); }
+        select-subtitles(i) => { root.select-subtitles(i); }
+        skip => { root.skip(); }
+        next => { root.next-episode(); }
+        set-volume(v) => { root.set-volume(v); }
+        toggle-fullscreen => { root.toggle-fullscreen(); }
+        toggle-ambience => { root.toggle-ambience(); }
+        shrink => { root.shrink(); }
+        leave => { root.go-back(); }
+    }
+    if root.dialog == Dialog.create || root.dialog == Dialog.edit: SeriesDialog {
+        width: 100%;
+        height: 100%;
+        creating: root.dialog == Dialog.create;
+        name <=> root.dialog-name;
+        cover: root.dialog-cover;
+        has-cover: root.dialog-has-cover;
+        locked: root.series.locked;
+        error: root.dialog-error;
+        covers: root.covers;
+        searching: root.searching;
+        typed => { root.name-typed(); }
+        search(name) => { root.search-covers(name); }
+        pick(i) => { root.pick-cover(i); }
+        choose-cover => { root.choose-cover(); }
+        save(name) => { root.save-series(name); }
+        toggle-lock => { root.toggle-series-lock(); }
+        remove => { root.remove-series(); }
+        close => { root.dialog = Dialog.none; }
+    }
+
+    if root.dialog == Dialog.unlock || root.dialog == Dialog.new-password: PasswordDialog {
+        width: 100%;
+        height: 100%;
+        creating: root.dialog == Dialog.new-password;
+        error: root.dialog-error;
+        accept(a, b) => { root.password-entered(a, b); }
+        close => { root.dialog = Dialog.none; }
+    }
+    if root.dialog == Dialog.key: KeyDialog {
+        width: 100%;
+        height: 100%;
+        providers: root.providers;
+        provider-roles: root.provider-roles;
+        add(provider, name, key, model) => { root.add-key(provider, name, key, provider != 0 ? model : ""); }
+        open-site(i) => { root.open-key-site(i); }
+        close => { root.dialog = Dialog.none; }
+    }
+    if (root.error != "" || root.notice != "") && !Layout.pip: Notice {
+        width: min(root.width - 24px, 560px);
+        y: Layout.safe-top + 12px;
+        text: root.error != "" ? root.error : root.notice;
+        good: root.error == "";
+        close => { root.error = ""; root.notice = ""; }
+        Timer {
+            interval: 7s;
+            running: root.notice != "" && root.error == "";
+            triggered => { root.notice = ""; }
+        }
+    }
+    if Layout.pip: VideoOnly {
+        width: 100%;
+        height: 100%;
+        frame: root.frame;
+        caption: root.caption;
+    }
+}

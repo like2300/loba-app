@@ -1,0 +1,316 @@
+// Accueil : reprendre, traduction en cours, derniers ajouts, animés, quotas.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Layout, Label, Hint, Heading, Title, Action, Press, Picture, Shelf, Progress, DropFrame } from "widgets.slint";
+import { SeriesCard, RecentCard, KeyRow, Health } from "types.slint";
+import { JobCard } from "shell.slint";
+
+component Hero inherits Rectangle {
+    in property <RecentCard> card;
+    in property <bool> upcoming;
+    callback play;
+    callback open;
+    border-radius: Layout.phone ? 18px : 22px;
+    clip: true;
+    background: Theme.surface;
+    height: Layout.phone ? self.width * 9 / 16 + words.preferred-height : 300px;
+    Image { width: 100%; height: 100%; source: root.card.glow; image-fit: fill; }
+    pic := Press {
+        property <length> tall: 252px;
+        x: Layout.phone ? 0px : root.width - self.width - 24px;
+        y: Layout.phone ? 0px : (root.height - self.height) / 2;
+        width: Layout.phone ? root.width : min(tall * 16 / 9, root.width * 0.44);
+        height: self.width * 9 / 16;
+        name: "Lire " + root.card.title;
+        border-radius: Layout.phone ? 0px : 14px;
+        clicked => { root.play(); }
+        Picture {
+            width: 100%;
+            height: 100%;
+            border-radius: parent.border-radius;
+            picture: root.card.thumb;
+            has-picture: root.card.has-thumb;
+            letter: root.card.name;
+            hovered: pic.hovered;
+            playable: true;
+        }
+    }
+    words := VerticalLayout {
+        x: 0;
+        y: Layout.phone ? root.width * 9 / 16 : (root.height - self.preferred-height) / 2;
+        width: Layout.phone ? root.width : pic.x;
+        height: self.preferred-height;
+        padding: Layout.phone ? 16px : 32px;
+        spacing: 6px;
+        Text { text: root.upcoming ? "À suivre" : "Reprendre"; color: Theme.accent; font-size: 13px; font-weight: 700; }
+        Text {
+            text: root.card.name;
+            color: Theme.text;
+            font-size: Layout.phone ? 24px : 34px;
+            font-weight: 800;
+            overflow: elide;
+        }
+        Label { text: root.card.title; overflow: elide; font-size: 15px; }
+        Hint { text: root.card.detail; color: #ffffffb0; }
+        Rectangle { height: 6px; }
+        if root.card.progress > 0.01: Progress { value: root.card.progress; }
+        Rectangle { height: 8px; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: Layout.phone ? stretch : start;
+            Action {
+                text: root.upcoming ? "Regarder" : "Reprendre";
+                icon: @image-url("icons/play.svg");
+                primary: true;
+                wide: Layout.phone;
+                clicked => { root.play(); }
+            }
+            Action { text: "Voir l'animé"; wide: Layout.phone; clicked => { root.open(); } }
+        }
+    }
+}
+
+component VideoTile inherits Press {
+    in property <RecentCard> card;
+    name: card.name + ", " + card.title;
+    border-radius: 12px;
+    VerticalLayout {
+        spacing: 3px;
+        Picture {
+            height: root.width * 9 / 16;
+            picture: root.card.thumb;
+            has-picture: root.card.has-thumb;
+            letter: "";
+            hovered: root.hovered;
+            playable: true;
+            progress: root.card.progress;
+        }
+        Rectangle { height: 5px; }
+        Label { text: root.card.name; font-weight: 600; overflow: elide; }
+        Hint { text: root.card.title; wrap: no-wrap; overflow: elide; }
+        Rectangle { }
+    }
+}
+
+export component SeriesTile inherits Press {
+    in property <SeriesCard> card;
+    name: card.name;
+    border-radius: 12px;
+    VerticalLayout {
+        spacing: 3px;
+        Picture {
+            height: root.width * 1.5;
+            picture: root.card.cover;
+            has-picture: root.card.has-cover;
+            locked: root.card.hidden;
+            marked: root.card.locked && !root.card.hidden;
+            letter: root.card.letter;
+            hovered: root.hovered;
+        }
+        Rectangle { height: 5px; }
+        Label { text: root.card.name; font-weight: 600; overflow: elide; }
+        Hint { text: root.card.count == 1 ? "1 vidéo" : root.card.count + " vidéos"; }
+        Rectangle { }
+    }
+}
+
+component QuotaCard inherits Press {
+    in property <KeyRow> key;
+    name: key.provider + " " + key.name;
+    border-radius: 14px;
+    background: self.hovered ? Theme.raised : Theme.surface;
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.key.health == Health.good ? Theme.good
+                    : root.key.health == Health.limited ? Theme.warn
+                    : root.key.health == Health.bad ? Theme.bad : Theme.muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Label { text: root.key.provider + " · " + root.key.name; font-weight: 600; overflow: elide; }
+            Hint { text: root.key.note; wrap: no-wrap; overflow: elide; }
+        }
+    }
+}
+
+export component BoardPage inherits Rectangle {
+    in property <bool> has-hero;
+    in property <bool> hero-upcoming;
+    in property <RecentCard> hero;
+    in property <[RecentCard]> resume;
+    in property <[RecentCard]> latest;
+    in property <[SeriesCard]> series;
+    in property <[KeyRow]> keys;
+    in property <bool> hovering;
+    in property <bool> has-job;
+    in property <string> job-title;
+    in property <string> job-text;
+    in property <bool> working;
+    in property <bool> job-alert;
+    in property <float> job-progress;
+    callback play(string, string);
+    callback open(string);
+    callback open-job;
+    callback close-job;
+    callback all;
+    callback open-keys;
+    callback translate;
+
+    property <length> video: Layout.phone ? 220px : 256px;
+    property <length> cover: Layout.phone ? 128px : 160px;
+    property <length> gap: Layout.phone ? 14px : 20px;
+    property <length> inside: self.width - 2 * Layout.pad;
+
+    if root.series.length == 0 && !root.has-job: VerticalLayout {
+        padding: Layout.pad;
+        alignment: center;
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: center;
+            Image { width: 84px; height: 84px; source: @image-url("../paquet/loba-symbole.svg"); }
+        }
+        Rectangle { height: 6px; }
+        Text {
+            text: "Vos animés, en français";
+            color: Theme.text;
+            font-size: Layout.phone ? 28px : 36px;
+            font-weight: 800;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        Hint {
+            text: Layout.touch
+                ? "Choisissez une vidéo. Loba lit les sous-titres à voix haute, avec une voix par personnage."
+                : "Déposez une vidéo ici. Loba lit les sous-titres à voix haute, avec une voix par personnage.";
+            font-size: 15px;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: 6px; }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            Action { text: "Choisir une vidéo"; icon: @image-url("icons/plus.svg"); primary: true; clicked => { root.translate(); } }
+            if root.keys.length == 0: Action { text: "Ajouter une clé"; clicked => { root.open-keys(); } }
+        }
+    }
+    if root.series.length > 0 || root.has-job: ScrollView {
+        mouse-drag-pan-enabled: Layout.touch;
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            width: root.width;
+            padding-top: Layout.safe-top + (Layout.phone ? 20px : 28px);
+            padding-bottom: 32px;
+            spacing: Layout.phone ? 26px : 34px;
+            VerticalLayout {
+                padding-left: Layout.pad;
+                padding-right: Layout.pad;
+                spacing: 18px;
+                Title { text: "Accueil"; }
+                if root.has-job: JobCard {
+                    title: root.job-title;
+                    text: root.job-text;
+                    working: root.working;
+                    progress: root.job-progress;
+                    alert: root.job-alert;
+                    closable: !root.working;
+                    clicked => { root.open-job(); }
+                    dismiss => { root.close-job(); }
+                }
+                if root.has-hero: Hero {
+                    width: root.inside;
+                    card: root.hero;
+                    upcoming: root.hero-upcoming;
+                    play => { root.play(root.hero.series, root.hero.id); }
+                    open => { root.open(root.hero.series); }
+                }
+            }
+            if root.resume.length > 0: Shelf {
+                title: "Continuer";
+                row-height: root.video * 9 / 16 + 52px;
+                content-width: 2 * Layout.pad + root.resume.length * (root.video + root.gap) - root.gap;
+                for c[i] in root.resume: VideoTile {
+                    x: Layout.pad + i * (root.video + root.gap);
+                    y: 0;
+                    width: root.video;
+                    height: root.video * 9 / 16 + 50px;
+                    card: c;
+                    clicked => { root.play(c.series, c.id); }
+                }
+            }
+            if root.latest.length > 0: Shelf {
+                title: "Derniers ajouts";
+                row-height: root.video * 9 / 16 + 52px;
+                content-width: 2 * Layout.pad + root.latest.length * (root.video + root.gap) - root.gap;
+                for c[i] in root.latest: VideoTile {
+                    x: Layout.pad + i * (root.video + root.gap);
+                    y: 0;
+                    width: root.video;
+                    height: root.video * 9 / 16 + 50px;
+                    card: c;
+                    clicked => { root.play(c.series, c.id); }
+                }
+            }
+            if root.series.length > 0: Shelf {
+                title: "Vos animés";
+                link: "Tout voir";
+                follow => { root.all(); }
+                row-height: root.cover * 1.5 + 52px;
+                content-width: 2 * Layout.pad + root.series.length * (root.cover + root.gap) - root.gap;
+                for s[i] in root.series: SeriesTile {
+                    x: Layout.pad + i * (root.cover + root.gap);
+                    y: 0;
+                    width: root.cover;
+                    height: root.cover * 1.5 + 50px;
+                    card: s;
+                    clicked => { root.open(s.id); }
+                }
+            }
+            VerticalLayout {
+                padding-left: Layout.pad;
+                padding-right: Layout.pad;
+                spacing: 14px;
+                HorizontalLayout {
+                    Heading { text: "Clés et quotas"; horizontal-stretch: 1; }
+                    if root.keys.length > 0: Press {
+                        width: manage.preferred-width + 16px;
+                        border-radius: 8px;
+                        name: "Gérer";
+                        clicked => { root.open-keys(); }
+                        manage := Label { text: "Gérer"; color: Theme.accent; font-weight: 600; }
+                    }
+                }
+                if root.keys.length == 0: HorizontalLayout {
+                    alignment: start;
+                    Action { text: "Ajouter une clé"; clicked => { root.open-keys(); } }
+                }
+                if root.keys.length > 0: grid := Rectangle {
+                    property <int> columns: max(1, floor((root.inside + 12px) / (280px + 12px)));
+                    property <length> each: (root.inside - (self.columns - 1) * 12px) / self.columns;
+                    height: ceil(root.keys.length / self.columns) * 78px - 12px;
+                    for k[i] in root.keys: QuotaCard {
+                        x: mod(i, grid.columns) * (grid.each + 12px);
+                        y: floor(i / grid.columns) * 78px;
+                        width: grid.each;
+                        height: 66px;
+                        key: k;
+                        clicked => { root.open-keys(); }
+                    }
+                }
+                if root.keys.length > 0: Hint {
+                    text: "Loba compte ses propres demandes. Les fournisseurs ne donnent pas le quota qui reste.";
+                }
+            }
+        }
+    }
+    if root.hovering: DropFrame { }
+}

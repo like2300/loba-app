@@ -1,0 +1,501 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Layout, Label, Hint, Press, IconButton, Scrubber, Progress } from "widgets.slint";
+
+component MenuList inherits VerticalLayout {
+    in property <string> title;
+    in property <[string]> items;
+    in property <int> current;
+    callback select(int);
+    alignment: start;
+    spacing: 2px;
+    Text { text: root.title; color: Theme.muted; font-size: 13px; }
+    Rectangle { height: 6px; }
+    for item[i] in root.items: Press {
+        height: Layout.phone || Layout.touch ? 44px : 36px;
+        border-radius: 9px;
+        name: item;
+        accessible-role: radio-button;
+        accessible-checked: i == root.current;
+        background: self.hovered ? #ffffff18 : transparent;
+        clicked => { root.select(i); }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Image { width: 18px; height: 18px; source: @image-url("icons/check.svg"); colorize: Theme.accent; visible: i == root.current; }
+            }
+            Label { text: item; color: i == root.current ? Theme.accent : Theme.text; overflow: elide; horizontal-stretch: 1; }
+        }
+    }
+}
+
+// Texte blanc avec un contour noir.
+component Subtitle inherits Rectangle {
+    in property <string> text;
+    in property <length> size;
+    height: said.preferred-height;
+    for d in [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 }, { x: 0, y: 2 }]: Text {
+        x: d.x * root.size / 16;
+        y: d.y * root.size / 16;
+        width: root.width;
+        text: root.text;
+        color: black;
+        font-size: root.size;
+        font-weight: 600;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+    said := Text {
+        x: 0;
+        y: 0;
+        width: root.width;
+        text: root.text;
+        color: white;
+        font-size: root.size;
+        font-weight: 600;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+}
+
+// La vidéo et son sous-titre, sans commande : petite fenêtre et mode réduit d'Android.
+export component VideoOnly inherits Rectangle {
+    in property <image> frame;
+    in property <string> caption;
+    background: black;
+    clip: true;
+    Image { width: 100%; height: 100%; source: root.frame; image-fit: contain; }
+    if root.caption != "": Subtitle {
+        text: root.caption;
+        size: clamp(root.height / 14, 12px, 26px);
+        width: root.width * 0.92;
+        y: root.height - self.height - root.height * 0.05;
+    }
+}
+
+export component WatchPage inherits Rectangle {
+    in property <string> title;
+    in property <image> frame;
+    in property <image> glow;
+    in property <bool> playing;
+    in property <float> position;
+    in property <float> duration: 1;
+    in property <string> caption;
+    in property <[string]> audio-tracks;
+    in property <int> audio-index;
+    in property <[string]> subtitle-tracks;
+    in property <int> subtitle-index;
+    in property <string> skip-label;
+    in property <bool> has-next;
+    in property <float> volume;
+    in property <bool> fullscreen;
+    in property <bool> ambience;
+    out property <length> view-width: view.width;
+    out property <length> view-height: view.height;
+    callback toggle-play;
+    callback seek(float);
+    callback jump(float);
+    callback select-audio(int);
+    callback select-subtitles(int);
+    callback skip;
+    callback next;
+    callback set-volume(float);
+    callback toggle-fullscreen;
+    callback toggle-ambience;
+    callback shrink;
+    callback leave;
+
+    property <bool> awake: true;
+    property <bool> menu;
+    property <float> loud: 1;
+    property <bool> controls: awake || menu || !playing;
+    // Peu de place, ou un doigt : les grandes commandes vont au centre de l'image.
+    property <bool> centered: Layout.touch || self.width < 700px;
+    property <length> margin: fullscreen || centered ? 0px : 36px;
+    property <float> ratio: frame.width > 0 ? frame.width / frame.height : 16 / 9;
+
+    function wake() {
+        root.awake = true;
+        idle.restart();
+    }
+    function mute() {
+        if (root.volume > 0) {
+            root.loud = root.volume;
+            root.set-volume(0);
+        } else {
+            root.set-volume(max(root.loud, 0.2));
+        }
+    }
+    pure function clock(t: float) -> string {
+        (t >= 3600 ? floor(t / 3600) + ":" + (mod(floor(t / 60), 60) < 10 ? "0" : "") : "")
+            + mod(floor(t / 60), 60) + ":" + (mod(t, 60) < 10 ? "0" : "") + floor(mod(t, 60))
+    }
+
+    background: black;
+    idle := Timer {
+        interval: 2500ms;
+        running: true;
+        triggered => { root.awake = (bar.has-hover && !Layout.touch) || scrub.dragging; }
+    }
+
+    if root.ambience: Image {
+        width: 100%;
+        height: 100%;
+        source: root.glow;
+        image-fit: fill;
+    }
+    view := Rectangle {
+        width: min(root.width - 2 * root.margin, (root.height - 2 * root.margin) * root.ratio);
+        height: self.width / root.ratio;
+        // Même taille que l'image décodée : la copie est directe, donc rapide.
+        property <bool> exact: abs(root.frame.width * 1phx - self.width) < 4px;
+        Image {
+            width: parent.exact ? root.frame.width * 1phx : parent.width;
+            height: parent.exact ? root.frame.height * 1phx : parent.height;
+            source: root.frame;
+            image-fit: fill;
+        }
+    }
+
+    if root.caption != "": Subtitle {
+        text: root.caption;
+        size: clamp(view.height / 17, 16px, 54px);
+        width: view.width * 0.88;
+        // Avec les commandes, le texte reste au-dessus de la barre.
+        y: min(
+            view.y + view.height - self.height - view.height * 0.06,
+            root.controls ? root.height - self.height - 122px - Layout.safe-bottom : root.height);
+    }
+
+    TouchArea {
+        mouse-cursor: root.controls ? default : none;
+        moved => { root.wake(); }
+        pointer-event(e) => { if (e.kind == PointerEventKind.move && !Layout.touch) { root.wake(); } }
+        clicked => {
+            if (root.menu) {
+                root.menu = false;
+            } else if (Layout.touch) {
+                if (root.controls && root.playing) { root.awake = false; } else { root.wake(); }
+            } else {
+                root.toggle-play();
+            }
+            keys.focus();
+        }
+        double-clicked => {
+            if (!Layout.touch) {
+                root.toggle-fullscreen();
+            } else if (self.mouse-x < self.width / 3) {
+                root.jump(-10);
+            } else if (self.mouse-x > self.width * 2 / 3) {
+                root.jump(10);
+            }
+        }
+    }
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            root.wake();
+            if (e.text == " " || e.text == "k") { root.toggle-play(); return accept; }
+            if (e.text == Key.LeftArrow) { root.jump(-10); return accept; }
+            if (e.text == Key.RightArrow) { root.jump(10); return accept; }
+            if (e.text == Key.UpArrow) { root.set-volume(min(root.volume + 0.1, 1)); return accept; }
+            if (e.text == Key.DownArrow) { root.set-volume(max(root.volume - 0.1, 0)); return accept; }
+            if (e.text == "m") { root.mute(); return accept; }
+            if (e.text == "f") { root.toggle-fullscreen(); return accept; }
+            if (e.text == "i") { root.shrink(); return accept; }
+            if (e.text == "s" && root.skip-label != "") { root.skip(); return accept; }
+            if (e.text == "n" && root.has-next) { root.next(); return accept; }
+            if (e.text == Key.Escape || e.text == Key.Back) {
+                if (root.fullscreen && e.text == Key.Escape) { root.toggle-fullscreen(); } else { root.leave(); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    if root.controls: Rectangle {
+        y: 0;
+        height: 90px + Layout.safe-top;
+        background: @linear-gradient(180deg, #000000c0, #00000000);
+        IconButton {
+            x: 14px;
+            y: 12px + Layout.safe-top;
+            size: 44px;
+            icon: @image-url("icons/back.svg");
+            icon-size: 26px;
+            name: "Retour";
+            clicked => { root.leave(); }
+        }
+        Text {
+            x: 66px;
+            y: 12px + Layout.safe-top;
+            height: 44px;
+            width: parent.width - 126px;
+            text: root.title;
+            color: white;
+            font-size: root.centered ? 16px : 18px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        IconButton {
+            x: parent.width - 58px;
+            y: 12px + Layout.safe-top;
+            size: 44px;
+            icon: @image-url("icons/mini.svg");
+            icon-size: 24px;
+            name: "Réduire";
+            clicked => { root.shrink(); }
+        }
+    }
+    if root.controls && root.centered: HorizontalLayout {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: self.preferred-width;
+        height: 76px;
+        spacing: 26px;
+        VerticalLayout {
+            alignment: center;
+            IconButton { size: 56px; icon-size: 32px; icon: @image-url("icons/rewind.svg"); name: "-10 s"; clicked => { root.wake(); root.jump(-10); } }
+        }
+        IconButton {
+            size: 76px;
+            icon-size: 40px;
+            filled: true;
+            background: #000000a0;
+            icon: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg");
+            name: root.playing ? "Pause" : "Lecture";
+            clicked => { root.wake(); root.toggle-play(); }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { size: 56px; icon-size: 32px; icon: @image-url("icons/forward.svg"); name: "+10 s"; clicked => { root.wake(); root.jump(10); } }
+        }
+    }
+    bar := TouchArea {
+        y: root.height - self.height;
+        height: root.controls ? 112px + Layout.safe-bottom : 0px;
+        visible: root.controls;
+        Rectangle {
+            background: @linear-gradient(0deg, #000000e0, #00000000);
+            scrub := Scrubber {
+                x: 20px;
+                y: Layout.touch ? 26px : 32px;
+                width: parent.width - 40px;
+                value: root.position;
+                maximum: root.duration;
+                released(t) => { root.wake(); root.seek(t); }
+            }
+            HorizontalLayout {
+                x: 12px;
+                y: 58px;
+                width: parent.width - 24px;
+                height: 44px;
+                spacing: root.centered ? 0px : 6px;
+                if !root.centered: IconButton {
+                    size: 44px;
+                    icon-size: 28px;
+                    tip-above: true;
+                    icon: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg");
+                    name: root.playing ? "Pause" : "Lecture";
+                    clicked => { root.toggle-play(); }
+                }
+                if !root.centered: IconButton { size: 44px; tip-above: true; icon-size: 25px; icon: @image-url("icons/rewind.svg"); name: "-10 s"; clicked => { root.jump(-10); } }
+                if !root.centered: IconButton { size: 44px; tip-above: true; icon-size: 25px; icon: @image-url("icons/forward.svg"); name: "+10 s"; clicked => { root.jump(10); } }
+                if !root.centered: IconButton {
+                    size: 44px;
+                    tip-above: true;
+                    icon: root.volume > 0 ? @image-url("icons/volume.svg") : @image-url("icons/mute.svg");
+                    name: "Son";
+                    clicked => { root.mute(); }
+                }
+                if !root.centered: VerticalLayout {
+                    alignment: center;
+                    Scrubber { width: 90px; value: root.volume; live: true; released(v) => { root.set-volume(v); } }
+                }
+                Label {
+                    text: "  " + root.clock(scrub.dragging ? scrub.target : root.position) + " / " + root.clock(root.duration);
+                    font-size: root.centered ? 13px : 14px;
+                    horizontal-stretch: 1;
+                }
+                IconButton { size: 44px; tip-above: true; icon: @image-url("icons/skip.svg"); name: "+90 s"; clicked => { root.wake(); root.jump(90); } }
+                if root.has-next: IconButton {
+                    size: 44px;
+                    tip-above: true;
+                    icon: @image-url("icons/next.svg");
+                    name: "Suivant";
+                    clicked => { root.next(); }
+                }
+                IconButton { size: 44px; tip-above: true; icon: @image-url("icons/captions.svg"); name: "Langues"; active: root.menu; clicked => { root.menu = !root.menu; } }
+                if root.width >= 420px: IconButton { size: 44px; tip-above: true; icon: @image-url("icons/light.svg"); name: "Ambiance"; active: root.ambience; clicked => { root.toggle-ambience(); } }
+                IconButton {
+                    size: 44px;
+                    tip-above: true;
+                    icon: root.fullscreen ? @image-url("icons/window.svg") : @image-url("icons/fullscreen.svg");
+                    name: "Écran";
+                    clicked => { root.toggle-fullscreen(); }
+                }
+            }
+        }
+    }
+    if root.menu: Rectangle {
+        property <bool> narrow: root.width < 520px;
+        width: narrow ? root.width - 16px : 480px;
+        height: min(narrow ? stack.preferred-height : side.preferred-height, root.height - 140px - Layout.safe-top - Layout.safe-bottom);
+        x: narrow ? 8px : root.width - self.width - 20px;
+        y: root.height - self.height - 116px - Layout.safe-bottom;
+        border-radius: 18px;
+        background: #1a1c21f5;
+        clip: true;
+        TouchArea { }
+        ScrollView {
+            mouse-drag-pan-enabled: Layout.touch;
+            content-width: self.visible-width;
+            content-height: parent.narrow ? stack.preferred-height : side.preferred-height;
+            side := HorizontalLayout {
+                visible: !root.menu || root.width >= 520px;
+                width: parent.width;
+                padding: 16px;
+                spacing: 16px;
+                MenuList { horizontal-stretch: 1; width: (parent.width - 48px) / 2; title: "Audio"; items: root.audio-tracks; current: root.audio-index; select(i) => { root.select-audio(i); } }
+                MenuList { horizontal-stretch: 1; width: (parent.width - 48px) / 2; title: "Sous-titres"; items: root.subtitle-tracks; current: root.subtitle-index; select(i) => { root.select-subtitles(i); } }
+            }
+            stack := VerticalLayout {
+                visible: root.width < 520px;
+                width: parent.width;
+                padding: 16px;
+                spacing: 14px;
+                MenuList { title: "Audio"; items: root.audio-tracks; current: root.audio-index; select(i) => { root.select-audio(i); } }
+                MenuList { title: "Sous-titres"; items: root.subtitle-tracks; current: root.subtitle-index; select(i) => { root.select-subtitles(i); } }
+            }
+        }
+    }
+    if root.skip-label != "" && !root.menu: Press {
+        x: root.width - self.width - 24px;
+        y: root.height - self.height - 126px - Layout.safe-bottom;
+        width: pill.preferred-width;
+        height: 46px;
+        border-radius: 23px;
+        name: root.skip-label;
+        background: self.hovered ? white : #f0f2f6e8;
+        clicked => { root.skip(); }
+        pill := HorizontalLayout {
+            padding-left: 18px;
+            padding-right: 20px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Image { width: 18px; height: 18px; source: @image-url("icons/skip.svg"); colorize: #101216; }
+            }
+            Text { text: root.skip-label; color: #101216; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+        }
+    }
+}
+
+// Petite fenêtre qui reste au-dessus des autres quand on quitte Loba.
+export component MiniWindow inherits Window {
+    title: "Loba mini";
+    icon: @image-url("../paquet/loba.svg");
+    no-frame: true;
+    always-on-top: true;
+    background: black;
+    preferred-width: 420px;
+    preferred-height: 236px;
+    min-width: 240px;
+    min-height: 136px;
+    in property <image> frame;
+    in property <string> caption;
+    in property <bool> playing;
+    in property <float> progress;
+    callback toggle-play;
+    callback jump(float);
+    callback expand;
+    callback quit;
+    callback drag;
+    callback stretch;
+
+    property <bool> near;
+    timer := Timer {
+        interval: 2200ms;
+        running: true;
+        triggered => { root.near = false; }
+    }
+    function wake() {
+        root.near = true;
+        timer.restart();
+    }
+
+    VideoOnly { width: 100%; height: 100%; frame: root.frame; caption: root.caption; }
+    TouchArea {
+        // Un glissement déplace la fenêtre. Un double clic revient dans Loba.
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.move) { root.wake(); }
+        }
+        moved => { if (self.pressed && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px)) { root.drag(); } }
+        double-clicked => { root.expand(); }
+    }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "k") { root.toggle-play(); return accept; }
+            if (e.text == Key.LeftArrow) { root.jump(-10); return accept; }
+            if (e.text == Key.RightArrow) { root.jump(10); return accept; }
+            if (e.text == Key.Escape || e.text == Key.Return) { root.expand(); return accept; }
+            return reject;
+        }
+    }
+    if root.near || !root.playing: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #00000070;
+        IconButton {
+            x: 6px;
+            y: 6px;
+            icon: @image-url("icons/expand.svg");
+            name: "Revenir";
+            clicked => { root.wake(); root.expand(); }
+        }
+        IconButton {
+            x: parent.width - 46px;
+            y: 6px;
+            icon: @image-url("icons/close.svg");
+            icon-size: 18px;
+            name: "Fermer";
+            clicked => { root.quit(); }
+        }
+        HorizontalLayout {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: self.preferred-width;
+            height: 56px;
+            spacing: 14px;
+            VerticalLayout { alignment: center; IconButton { size: 44px; icon-size: 26px; icon: @image-url("icons/rewind.svg"); name: "-10 s"; clicked => { root.wake(); root.jump(-10); } } }
+            IconButton {
+                size: 56px;
+                icon-size: 32px;
+                icon: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg");
+                name: root.playing ? "Pause" : "Lecture";
+                clicked => { root.wake(); root.toggle-play(); }
+            }
+            VerticalLayout { alignment: center; IconButton { size: 44px; icon-size: 26px; icon: @image-url("icons/forward.svg"); name: "+10 s"; clicked => { root.wake(); root.jump(10); } } }
+        }
+        Progress {
+            x: 0;
+            y: parent.height - 4px;
+            width: 100%;
+            border-radius: 0;
+            value: root.progress;
+        }
+        // Coin pour changer la taille.
+        TouchArea {
+            x: parent.width - 26px;
+            y: parent.height - 26px;
+            width: 26px;
+            height: 26px;
+            mouse-cursor: nwse-resize;
+            pointer-event(e) => { if (e.kind == PointerEventKind.down) { root.stretch(); } }
+        }
+    }
+}

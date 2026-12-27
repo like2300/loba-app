@@ -1,0 +1,31 @@
+// Données échangées avec le moteur.
+
+export enum Health { unknown, good, limited, bad }
+export struct SeriesCard {
+    id: string, name: string, letter: string, cover: image, has-cover: bool,
+    // hidden : verrouillé, et le mot de passe n'est pas encore donné.
+    locked: bool, hidden: bool, count: int,
+}
+export struct EpisodeCard {
+    id: string, title: string, detail: string, thumb: image, has-thumb: bool,
+    progress: float, missing: bool, locked: bool, hidden: bool, temporary: bool,
+}
+// Vidéo montrée sur l'accueil. glow : la même image, minuscule, pour le fond coloré.
+export struct RecentCard {
+    id: string, series: string, title: string, name: string, detail: string,
+    thumb: image, has-thumb: bool, glow: image, progress: float,
+}
+// Ligne d'une page de texte.
+export struct Paragraph { text: string, heading: bool }
+export struct CoverRow { title: string, picture: image }
+export struct VoiceRow { name: string, main: bool, voice: int }
+export struct KeyRow {
+    name: string, masked: string, provider: string, roles: string, site: int, first: bool,
+    health: Health, note: string,
+}
+export struct CastRow { name: string, count: int, main: bool, voice: int }
+
+export enum Page { home, library, series, work, watch, settings, about, terms }
+export enum Dialog { none, create, edit, unlock, new-password, key }
+export enum Step { subtitles, characters, done }
+export enum SubSource { file, embedded, burned, listen }

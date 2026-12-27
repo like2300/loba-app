@@ -1,0 +1,239 @@
+// Navigation : barre latérale sur un ordinateur, onglets en bas sur un téléphone.
+import { Theme, Layout, Label, Hint, Press, IconButton, Progress } from "widgets.slint";
+import { Page } from "types.slint";
+
+component NavItem inherits Press {
+    in property <image> icon;
+    in property <bool> current;
+    height: 44px;
+    border-radius: 11px;
+    background: current ? #ffffff14 : self.hovered ? #ffffff0c : transparent;
+    HorizontalLayout {
+        padding-left: Layout.rail ? 0px : 14px;
+        spacing: 14px;
+        alignment: Layout.rail ? center : start;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 22px;
+                height: 22px;
+                source: root.icon;
+                colorize: root.current ? Theme.accent : Theme.text;
+            }
+        }
+        if !Layout.rail: Label { text: root.name; font-size: 15px; font-weight: root.current ? 700 : 500; }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <Page> page;
+    in property <bool> unlocked;
+    callback go(Page);
+    callback translate;
+    callback lock;
+    width: Layout.rail ? 76px : 228px;
+    background: Theme.side;
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 20px + Layout.safe-top;
+        spacing: 6px;
+        HorizontalLayout {
+            height: 34px;
+            padding-left: Layout.rail ? 0px : 10px;
+            spacing: 12px;
+            alignment: Layout.rail ? center : start;
+            Image { width: 32px; source: @image-url("../paquet/loba-symbole.svg"); image-fit: contain; }
+            if !Layout.rail: Text { text: "Loba"; color: Theme.text; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+        }
+        Rectangle { height: 14px; }
+        NavItem {
+            name: "Accueil";
+            icon: @image-url("icons/home.svg");
+            current: root.page == Page.home;
+            clicked => { root.go(Page.home); }
+        }
+        NavItem {
+            name: "Animés";
+            icon: @image-url("icons/library.svg");
+            current: root.page == Page.library || root.page == Page.series;
+            clicked => { root.go(Page.library); }
+        }
+        NavItem {
+            name: "Réglages";
+            icon: @image-url("icons/settings.svg");
+            current: root.page == Page.settings || root.page == Page.about || root.page == Page.terms;
+            clicked => { root.go(Page.settings); }
+        }
+        Rectangle { vertical-stretch: 1; }
+        if root.unlocked: NavItem {
+            name: "Verrouiller";
+            icon: @image-url("icons/unlock.svg");
+            clicked => { root.lock(); }
+        }
+        Press {
+            name: "Traduire une vidéo";
+            height: 46px;
+            border-radius: 23px;
+            background: self.hovered ? Theme.accent.brighter(15%) : Theme.accent;
+            clicked => { root.translate(); }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Image { width: 20px; height: 20px; source: @image-url("icons/plus.svg"); colorize: Theme.on-accent; }
+                }
+                if !Layout.rail: Text {
+                    text: "Traduire une vidéo";
+                    color: Theme.on-accent;
+                    font-size: 14px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+component Tab inherits Press {
+    in property <image> icon;
+    in property <bool> current;
+    in property <string> text: self.name;
+    horizontal-stretch: 1;
+    border-radius: 12px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: center;
+            Image { width: 24px; height: 24px; source: root.icon; colorize: root.current ? Theme.accent : Theme.muted; }
+        }
+        Text {
+            text: root.text;
+            color: root.current ? Theme.accent : Theme.muted;
+            font-size: 11px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component TabBar inherits Rectangle {
+    in property <Page> page;
+    callback go(Page);
+    callback translate;
+    height: 62px + Layout.safe-bottom;
+    background: Theme.side;
+    Rectangle { y: 0; height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-bottom: Layout.safe-bottom;
+        Tab {
+            name: "Accueil";
+            icon: @image-url("icons/home.svg");
+            current: root.page == Page.home;
+            clicked => { root.go(Page.home); }
+        }
+        Tab {
+            name: "Animés";
+            icon: @image-url("icons/library.svg");
+            current: root.page == Page.library || root.page == Page.series;
+            clicked => { root.go(Page.library); }
+        }
+        Tab {
+            name: "Traduire une vidéo";
+            text: "Traduire";
+            icon: @image-url("icons/plus.svg");
+            clicked => { root.translate(); }
+        }
+        Tab {
+            name: "Réglages";
+            icon: @image-url("icons/settings.svg");
+            current: root.page == Page.settings || root.page == Page.about || root.page == Page.terms;
+            clicked => { root.go(Page.settings); }
+        }
+    }
+}
+
+// Traduction en cours. La carte ouvre la page de travail.
+export component JobCard inherits Press {
+    in property <string> title;
+    in property <string> text;
+    in property <bool> working;
+    in property <float> progress;
+    in property <bool> alert;
+    in property <bool> closable;
+    callback dismiss;
+    name: "Traduction : " + title;
+    height: 68px;
+    border-radius: 16px;
+    background: self.hovered ? Theme.raised.brighter(15%) : Theme.raised;
+    clip: true;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 24px;
+                height: 24px;
+                source: @image-url("icons/mic.svg");
+                colorize: root.alert ? Theme.warn : Theme.accent;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Label { text: root.title; font-weight: 600; overflow: elide; }
+            Hint { text: root.text; wrap: no-wrap; overflow: elide; color: root.alert ? Theme.warn : Theme.muted; }
+        }
+        if root.working: Label { text: round(root.progress * 100) + " %"; color: Theme.accent; font-weight: 700; }
+        if root.closable: VerticalLayout {
+            alignment: center;
+            IconButton { icon: @image-url("icons/close.svg"); icon-size: 16px; name: "Fermer"; tip-above: true; clicked => { root.dismiss(); } }
+        }
+        if !root.closable: VerticalLayout {
+            alignment: center;
+            Image { width: 20px; height: 20px; source: @image-url("icons/right.svg"); colorize: Theme.muted; }
+        }
+    }
+    if root.working: Rectangle {
+        x: 0;
+        y: parent.height - 3px;
+        width: parent.width * clamp(root.progress, 0, 1);
+        height: 3px;
+        background: Theme.accent;
+    }
+}
+
+// Message court au-dessus de la page.
+export component Notice inherits Rectangle {
+    in property <string> text;
+    in property <bool> good;
+    callback close;
+    height: max(48px, words.preferred-height + 24px);
+    border-radius: 14px;
+    background: #23262d;
+    border-width: 1px;
+    border-color: good ? Theme.good.with-alpha(0.5) : Theme.bad.with-alpha(0.5);
+    TouchArea { }
+    words := Text {
+        x: 16px;
+        width: parent.width - 68px;
+        text: root.text;
+        color: root.good ? Theme.good : Theme.bad;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+    IconButton {
+        x: parent.width - 46px;
+        icon: @image-url("icons/close.svg");
+        icon-size: 16px;
+        name: "Fermer";
+        tip-above: true;
+        clicked => { root.close(); }
+    }
+}

@@ -1,0 +1,534 @@
+import { ScrollView } from "std-widgets.slint";
+import {
+    Theme, Layout, Label, Hint, Heading, Title, Action, Press, IconButton, Toggle, Field, Select, Picture, ActionMenu, DropFrame
+} from "widgets.slint";
+import { SeriesCard, EpisodeCard, VoiceRow, CoverRow } from "types.slint";
+import { SeriesTile } from "board.slint";
+
+export component LibraryPage inherits Rectangle {
+    in property <[SeriesCard]> series;
+    in-out property <string> filter;
+    in property <bool> hovering;
+    in property <bool> unlocked;
+    callback filter-edited;
+    callback open(string);
+    callback create;
+    callback lock;
+
+    property <length> gap: Layout.phone ? 14px : 22px;
+    property <length> wanted: Layout.phone ? 150px : 170px;
+    property <length> inside: self.width - 2 * Layout.pad;
+    property <int> columns: max(2, floor((inside + gap) / (wanted + gap)));
+    property <length> card: (inside - (columns - 1) * gap) / columns;
+    property <length> step: card * 1.5 + 72px;
+
+    ScrollView {
+        mouse-drag-pan-enabled: Layout.touch;
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            width: root.width;
+            padding: Layout.pad;
+            padding-top: Layout.safe-top + (Layout.phone ? 20px : 28px);
+            spacing: 18px;
+            HorizontalLayout {
+                spacing: 8px;
+                Title { text: "Animés"; horizontal-stretch: 1; }
+                if root.unlocked && Layout.phone: IconButton { icon: @image-url("icons/unlock.svg"); name: "Verrouiller"; filled: true; clicked => { root.lock(); } }
+                IconButton { icon: @image-url("icons/plus.svg"); name: "Créer un animé"; filled: true; clicked => { root.create(); } }
+            }
+            HorizontalLayout {
+                alignment: Layout.phone ? stretch : start;
+                Field {
+                    width: Layout.phone ? root.inside : 360px;
+                    placeholder: "Chercher";
+                    icon: @image-url("icons/search.svg");
+                    clearable: true;
+                    text <=> root.filter;
+                    edited => { root.filter-edited(); }
+                }
+            }
+            if root.series.length == 0: VerticalLayout {
+                padding-top: 60px;
+                spacing: 14px;
+                Hint {
+                    text: root.filter != "" ? "Aucun animé ne porte ce nom." : "Aucun animé pour l'instant.";
+                    font-size: 15px;
+                    horizontal-alignment: center;
+                }
+                if root.filter == "": HorizontalLayout {
+                    alignment: center;
+                    Action { text: "Créer un animé"; primary: true; clicked => { root.create(); } }
+                }
+            }
+            Rectangle {
+                height: ceil(root.series.length / root.columns) * root.step;
+                for s[i] in root.series: SeriesTile {
+                    x: mod(i, root.columns) * (root.card + root.gap);
+                    y: floor(i / root.columns) * root.step;
+                    width: root.card;
+                    height: root.step - 22px;
+                    card: s;
+                    clicked => { root.open(s.id); }
+                }
+            }
+        }
+    }
+    if root.hovering: DropFrame { }
+}
+
+component Segment inherits Press {
+    in property <bool> current;
+    height: 36px;
+    width: text.preferred-width + 34px;
+    border-radius: 18px;
+    background: current ? Theme.text : self.hovered ? Theme.raised.brighter(20%) : Theme.raised;
+    accessible-role: tab;
+    text := Text {
+        text: root.name;
+        color: root.current ? Theme.background : Theme.text;
+        font-size: 14px;
+        font-weight: 600;
+    }
+}
+
+component EpisodeRow inherits Press {
+    in property <EpisodeCard> card;
+    callback more(length, length);
+    callback restore;
+    name: card.title;
+    enabled: !card.missing;
+    border-radius: 14px;
+    background: self.hovered ? Theme.surface : transparent;
+    HorizontalLayout {
+        padding: Layout.phone ? 6px : 10px;
+        spacing: Layout.phone ? 12px : 18px;
+        VerticalLayout {
+            alignment: center;
+            Picture {
+                width: Layout.phone ? 124px : 168px;
+                height: self.width * 9 / 16;
+                border-radius: 10px;
+                picture: root.card.thumb;
+                has-picture: root.card.has-thumb;
+                locked: root.card.hidden;
+                hovered: root.hovered;
+                playable: !root.card.hidden;
+                progress: root.card.progress;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Label {
+                text: root.card.title;
+                font-size: 15px;
+                font-weight: 600;
+                overflow: elide;
+                wrap: word-wrap;
+                max-height: 40px;
+            }
+            Hint { text: root.card.detail; color: root.card.missing ? Theme.bad : Theme.muted; wrap: no-wrap; overflow: elide; }
+        }
+        HorizontalLayout {
+            spacing: 2px;
+            if root.card.locked && !root.card.hidden: VerticalLayout {
+                alignment: center;
+                Image { width: 18px; height: 18px; source: @image-url("icons/lock.svg"); colorize: Theme.muted; }
+            }
+            if root.card.temporary: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("icons/refresh.svg");
+                    name: "Remettre la vraie voix";
+                    tip-above: true;
+                    active: true;
+                    clicked => { root.restore(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                dots := IconButton {
+                    icon: @image-url("icons/more.svg");
+                    name: "Actions";
+                    tip-above: true;
+                    clicked => { root.more(self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+                }
+            }
+        }
+    }
+}
+
+export component SeriesPage inherits Rectangle {
+    in property <SeriesCard> series;
+    in property <[EpisodeCard]> episodes;
+    in property <[VoiceRow]> voices;
+    in property <[string]> gemini-voices;
+    in property <[string]> local-voices;
+    in property <image> glow;
+    in property <bool> hovering;
+    callback back;
+    callback edit;
+    callback play(string);
+    callback folder(string);
+    callback redo(string);
+    callback restore(string);
+    callback forget(string);
+    callback lock-episode(string);
+    callback add-video;
+    callback set-voice(int, int);
+    callback forget-voice(int);
+
+    property <bool> on-voices;
+    property <int> chosen: -1;
+    property <EpisodeCard> menu: episodes[max(chosen, 0)];
+    property <length> menu-x;
+    property <length> menu-y;
+    property <length> inside: self.width - 2 * Layout.pad;
+    property <length> line: Layout.phone ? 86px : 118px;
+    property <length> art: Layout.phone ? 116px : 190px;
+
+    scroll := ScrollView {
+        mouse-drag-pan-enabled: Layout.touch;
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+        // Couleur de la cover derrière le titre.
+        Image { x: 0; y: 0; width: root.width; height: head.height; source: root.glow; image-fit: fill; }
+        content := VerticalLayout {
+            width: root.width;
+            head := VerticalLayout {
+                padding: Layout.pad;
+                padding-top: Layout.safe-top + (Layout.phone ? 12px : 20px);
+                spacing: 14px;
+                HorizontalLayout {
+                    IconButton { icon: @image-url("icons/back.svg"); name: "Retour"; filled: true; clicked => { root.back(); } }
+                    Rectangle { }
+                    IconButton { icon: @image-url("icons/edit.svg"); name: "Modifier"; filled: true; clicked => { root.edit(); } }
+                }
+                HorizontalLayout {
+                    spacing: Layout.phone ? 16px : 28px;
+                    Picture {
+                        width: root.art;
+                        height: root.art * 1.5;
+                        border-radius: 14px;
+                        picture: root.series.cover;
+                        has-picture: root.series.has-cover;
+                        letter: root.series.letter;
+                        marked: root.series.locked;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: end;
+                        spacing: 6px;
+                        Text {
+                            text: root.series.name;
+                            color: Theme.text;
+                            font-size: Layout.phone ? 24px : 38px;
+                            font-weight: 800;
+                            wrap: word-wrap;
+                            overflow: elide;
+                            max-height: Layout.phone ? 92px : 140px;
+                        }
+                        Hint { text: root.series.count == 1 ? "1 vidéo" : root.series.count + " vidéos"; color: #ffffffb0; font-size: 14px; }
+                        if !Layout.phone: Rectangle { height: 10px; }
+                        if !Layout.phone: HorizontalLayout {
+                            alignment: start;
+                            Action { text: "Ajouter une vidéo"; icon: @image-url("icons/plus.svg"); primary: true; clicked => { root.add-video(); } }
+                        }
+                    }
+                }
+                if Layout.phone: Action { text: "Ajouter une vidéo"; icon: @image-url("icons/plus.svg"); primary: true; wide: true; clicked => { root.add-video(); } }
+            }
+            VerticalLayout {
+                padding: Layout.pad;
+                padding-top: 4px;
+                spacing: 14px;
+                if root.voices.length > 0: HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    Segment { name: "Vidéos"; current: !root.on-voices; clicked => { root.on-voices = false; } }
+                    Segment { name: "Voix"; current: root.on-voices; clicked => { root.on-voices = true; } }
+                }
+                if root.episodes.length == 0 && !root.on-voices: VerticalLayout {
+                    padding-top: 36px;
+                    spacing: 6px;
+                    Heading { text: Layout.touch ? "Ajoutez un épisode" : "Déposez un épisode ici"; horizontal-alignment: center; }
+                    Hint { text: "Les vidéos traduites restent dans cette liste."; horizontal-alignment: center; }
+                }
+                if !root.on-voices || root.voices.length == 0: list := Rectangle {
+                    height: root.episodes.length * root.line;
+                    // Seules les lignes visibles sont créées.
+                    for e[i] in root.episodes: Rectangle {
+                        property <length> at: list.y + head.height + self.y + scroll.content-y;
+                        x: 0;
+                        y: i * root.line;
+                        width: root.inside;
+                        height: root.line;
+                        if self.at > -root.line - 80px && self.at < root.height + 40px: EpisodeRow {
+                            // Le fond dépasse un peu : l'image reste alignée avec le titre.
+                            property <length> over: Layout.phone ? 6px : 10px;
+                            x: -self.over;
+                            y: 0;
+                            width: parent.width + 2 * self.over;
+                            height: root.line - 4px;
+                            card: e;
+                            clicked => { root.play(e.id); }
+                            restore => { root.restore(e.id); }
+                            more(x, y) => {
+                                root.menu-x = x - root.absolute-position.x;
+                                root.menu-y = y - root.absolute-position.y;
+                                root.chosen = i;
+                            }
+                        }
+                    }
+                }
+                if root.on-voices && root.voices.length > 0: Hint {
+                    text: "Un personnage garde sa voix dans les prochaines vidéos.";
+                }
+                if root.on-voices: VerticalLayout {
+                    spacing: Layout.phone ? 16px : 10px;
+                    for v[i] in root.voices: HorizontalLayout {
+                        spacing: 10px;
+                        max-width: 760px;
+                        if !Layout.phone: Label { text: v.name; font-weight: 600; overflow: elide; width: 200px; }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            if Layout.phone: Label { text: v.name; font-weight: 600; overflow: elide; }
+                            Select {
+                                items: v.main ? root.gemini-voices : root.local-voices;
+                                current: v.voice;
+                                selected(n) => { v.voice = n; root.set-voice(i, n); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: end;
+                            IconButton {
+                                size: Layout.control;
+                                icon-size: 16px;
+                                icon: @image-url("icons/close.svg");
+                                name: "Oublier";
+                                clicked => { root.forget-voice(i); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if root.chosen >= 0: ActionMenu {
+        width: 100%;
+        height: 100%;
+        title: root.menu.title;
+        at-x: root.menu-x;
+        at-y: root.menu-y;
+        entries: [
+            { text: "Lire", icon: @image-url("icons/play.svg"), enabled: !root.menu.missing },
+            { text: "Changer les voix", icon: @image-url("icons/mic.svg"), enabled: true },
+            { text: root.menu.locked ? "Enlever le verrou" : "Verrouiller", icon: root.menu.locked ? @image-url("icons/unlock.svg") : @image-url("icons/lock.svg"), enabled: true },
+            { text: "Ouvrir le dossier", icon: @image-url("icons/folder.svg"), enabled: !root.menu.missing },
+            { text: "Retirer de la liste", icon: @image-url("icons/trash.svg"), danger: true, enabled: true },
+        ];
+        close => { root.chosen = -1; }
+        chosen(i) => {
+            root.pick-action(i, root.menu.id);
+        }
+    }
+    function pick-action(i: int, id: string) {
+        root.chosen = -1;
+        if (i == 0) { root.play(id); }
+        if (i == 1) { root.redo(id); }
+        if (i == 2) { root.lock-episode(id); }
+        if (i == 3) { root.folder(id); }
+        if (i == 4) { root.forget(id); }
+    }
+    if root.hovering: DropFrame { }
+}
+
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    callback close;
+    background: #000000b8;
+    TouchArea { clicked => { root.close(); } }
+    // Les champs de saisie laissent remonter la touche Échap jusqu'ici.
+    FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                root.close();
+                return accept;
+            }
+            return reject;
+        }
+        box := Rectangle {
+            width: min(460px, root.width - 24px);
+            height: min(content.preferred-height, root.height - 24px - Layout.safe-top - Layout.safe-bottom);
+            // En haut sur un téléphone : le clavier cache le bas de l'écran.
+            y: Layout.phone ? Layout.safe-top + 12px : (root.height - self.height) / 2;
+            border-radius: 20px;
+            background: Theme.surface;
+            clip: true;
+            TouchArea { }
+            ScrollView {
+                mouse-drag-pan-enabled: Layout.touch;
+                content-width: self.visible-width;
+                content-height: content.preferred-height;
+                content := VerticalLayout {
+                    width: box.width;
+                    padding: 22px;
+                    spacing: 14px;
+                    HorizontalLayout {
+                        Heading { text: root.title; horizontal-stretch: 1; vertical-alignment: center; }
+                        IconButton { icon: @image-url("icons/close.svg"); icon-size: 18px; name: "Fermer"; filled: true; clicked => { root.close(); } }
+                    }
+                    @children
+                }
+            }
+        }
+    }
+}
+
+export component SeriesDialog inherits Rectangle {
+    in property <bool> creating;
+    in-out property <string> name;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> locked;
+    in property <string> error;
+    in property <[CoverRow]> covers;
+    in property <bool> searching;
+    callback typed;
+    callback search(string);
+    callback pick(int);
+    callback choose-cover;
+    callback save(string);
+    callback toggle-lock;
+    callback remove;
+    callback close;
+    property <bool> sure;
+    Dialog {
+        title: root.creating ? "Nouvel animé" : "Modifier l'animé";
+        close => { root.close(); }
+        HorizontalLayout {
+            spacing: 16px;
+            pick := Press {
+                width: 112px;
+                height: 168px;
+                border-radius: 12px;
+                name: "Choisir la cover";
+                clicked => { root.choose-cover(); }
+                Picture {
+                    width: 100%;
+                    height: 100%;
+                    picture: root.cover;
+                    has-picture: root.has-cover;
+                    hovered: pick.hovered;
+                }
+                if !root.has-cover: Image {
+                    width: 34px;
+                    height: 34px;
+                    source: @image-url("icons/image.svg");
+                    colorize: Theme.muted;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                horizontal-stretch: 1;
+                spacing: 12px;
+                field := Field {
+                    placeholder: "Nom de l'animé";
+                    text <=> root.name;
+                    edited => { root.typed(); }
+                    accepted => { root.save(self.text); }
+                    init => { self.grab(); }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    Action {
+                        text: root.searching ? "Recherche…" : "Chercher la cover";
+                        enabled: !root.searching;
+                        clicked => { root.search(field.text); }
+                    }
+                }
+                Hint { text: "Ou touchez l'image pour choisir un fichier."; }
+            }
+        }
+        if root.covers.length > 0: HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            for c[i] in root.covers: Press {
+                width: 74px;
+                border-radius: 10px;
+                name: c.title;
+                clicked => { root.pick(i); }
+                VerticalLayout {
+                    spacing: 4px;
+                    Picture { height: 111px; border-radius: 10px; picture: c.picture; has-picture: true; }
+                    Text { text: c.title; color: Theme.muted; font-size: 11px; wrap: word-wrap; height: 42px; overflow: elide; }
+                }
+            }
+        }
+        if root.covers.length > 0: Hint { text: "Covers : AniList"; }
+        if !root.creating: Toggle {
+            text: "Verrouiller avec le mot de passe";
+            checked: root.locked;
+            toggled => { root.toggle-lock(); }
+        }
+        if root.error != "": Text { text: root.error; color: Theme.bad; font-size: 13px; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 10px;
+            Action { text: root.creating ? "Créer" : "Enregistrer"; primary: true; wide: Layout.phone; clicked => { root.save(field.text); } }
+            if !root.creating: Action {
+                text: root.sure ? "Confirmer" : "Retirer";
+                wide: Layout.phone;
+                clicked => {
+                    if (root.sure) { root.remove(); } else { root.sure = true; }
+                }
+            }
+            if !Layout.phone: Rectangle { }
+        }
+        if root.sure: Hint { text: "Vos vidéos restent sur le disque. La liste et les voix gardées sont effacées."; }
+    }
+}
+
+export component PasswordDialog inherits Rectangle {
+    // Vrai pour choisir un nouveau mot de passe, faux pour ouvrir un contenu.
+    in property <bool> creating;
+    in property <string> error;
+    callback accept(string, string);
+    callback close;
+    Dialog {
+        title: root.creating ? "Choisir un mot de passe" : "Contenu verrouillé";
+        close => { root.close(); }
+        Hint {
+            text: root.creating
+                ? "Il cache les contenus verrouillés dans Loba. Il ne chiffre pas vos fichiers : ils restent lisibles dans le dossier."
+                : "Tapez le mot de passe de Loba.";
+        }
+        first := Field {
+            secret: true;
+            placeholder: "Mot de passe";
+            accepted => { if (root.creating) { second.grab(); } else { root.accept(self.text, ""); } }
+            init => { self.grab(); }
+        }
+        second := Field {
+            visible: root.creating;
+            height: root.creating ? Layout.control : 0px;
+            secret: true;
+            placeholder: "Le même mot de passe";
+            accepted => { root.accept(first.text, self.text); }
+        }
+        if root.error != "": Text { text: root.error; color: Theme.bad; font-size: 13px; wrap: word-wrap; }
+        HorizontalLayout {
+            Action {
+                text: root.creating ? "Enregistrer" : "Ouvrir";
+                primary: true;
+                wide: Layout.phone;
+                enabled: first.text != "";
+                clicked => { root.accept(first.text, second.text); }
+            }
+            if !Layout.phone: Rectangle { }
+        }
+    }
+}

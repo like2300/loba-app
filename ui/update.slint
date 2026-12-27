@@ -1,0 +1,56 @@
+import { Theme, Layout, Label, Action, IconButton } from "widgets.slint";
+
+export enum UpdateStep { none, available, manual, installing, ready }
+
+// Carte discrète : une nouvelle version est prête.
+export component UpdateBar inherits Rectangle {
+    in property <UpdateStep> step;
+    in property <string> version;
+    in property <string> message;
+    in property <float> progress;
+    callback install;
+    callback later;
+    callback restart;
+
+    height: 60px;
+    border-radius: 16px;
+    clip: true;
+    background: Theme.raised;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 8px;
+        Label {
+            horizontal-stretch: 1;
+            overflow: elide;
+            color: root.message != "" && root.step != UpdateStep.installing ? Theme.bad : Theme.text;
+            text: root.message != "" ? root.message
+                : root.step == UpdateStep.ready ? "Loba " + root.version + " est installé"
+                : Layout.phone ? "Loba " + root.version
+                : "Loba " + root.version + " est disponible";
+        }
+        if root.step != UpdateStep.installing: VerticalLayout {
+            alignment: center;
+            Action {
+                height: 38px;
+                primary: true;
+                text: root.step == UpdateStep.ready ? "Relancer"
+                    : root.step == UpdateStep.manual ? "Ouvrir la page" : "Mettre à jour";
+                clicked => {
+                    if (root.step == UpdateStep.ready) { root.restart(); } else { root.install(); }
+                }
+            }
+        }
+        if root.step != UpdateStep.installing: VerticalLayout {
+            alignment: center;
+            IconButton { icon: @image-url("icons/close.svg"); icon-size: 16px; name: "Plus tard"; tip-above: true; clicked => { root.later(); } }
+        }
+    }
+    if root.step == UpdateStep.installing: Rectangle {
+        x: 0;
+        y: parent.height - 3px;
+        height: 3px;
+        width: parent.width * clamp(root.progress, 0, 1);
+        background: Theme.accent;
+    }
+}
