@@ -82,7 +82,7 @@ $('#copier').addEventListener('click', async e => {
 });
 
 // Dernière version publiée : chaque bouton télécharge son fichier directement.
-const fichiers = { deb: /_amd64\.deb$/, alpine: /(_alpine|-r\d+)\.apk$/, android: /_android\.apk$/ };
+const fichiers = { windows: /_windows\.exe$/, deb: /_amd64\.deb$/, alpine: /(_alpine|-r\d+)\.apk$/, android: /_android\.apk$/ };
 const active = (a, href, texte) => { a.href = href; a.removeAttribute('aria-disabled'); a.textContent = texte; };
 fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r => {
   if (r.ok) return r.json();
@@ -97,15 +97,17 @@ fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r =
     const type = a.dataset.fichier, f = v.assets.find(x => fichiers[type].test(x.name));
     if (!f) return;
     trouves[type] = f.browser_download_url;
-    active(a, f.browser_download_url, type === 'deb' ? 'Télécharger le .deb' : 'Télécharger le .apk');
+    active(a, f.browser_download_url, `Télécharger le ${f.name.slice(f.name.lastIndexOf('.'))}`);
     if (type === 'deb') {
       $('#cmd').textContent = `sudo apt install ./${f.name}`;
-      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; }
+      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; $('#verifier').hidden = false; }
     }
     if (type === 'alpine') $('#cmd-alpine').textContent = `sudo apk add --allow-untrusted ./${f.name}`;
   });
-  // Sur un téléphone Android, le bouton du haut télécharge directement l'application.
-  if (/Android/.test(navigator.userAgent) && trouves.android) active($('#direct'), trouves.android, 'Télécharger pour Android');
+  // Sur Windows et Android, le bouton du haut télécharge directement l'application.
+  const systeme = /Android/.test(navigator.userAgent) ? 'Android' : /Windows NT/.test(navigator.userAgent) ? 'Windows' : '';
+  const lien = trouves[systeme.toLowerCase()];
+  if (lien) active($('#direct'), lien, `Télécharger pour ${systeme}`);
 }).catch(() => $$('[data-attente]').forEach(a => active(a, 'https://github.com/like2300/loba-app/releases/latest', 'Voir les fichiers')));
 
 // Google Analytics : rien n'est chargé avant l'accord du visiteur.
