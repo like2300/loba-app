@@ -9,6 +9,8 @@ Application Linux, écrite en Rust avec Slint.
 2. Lancez : `sudo apt install ./loba_0.5.0_amd64.deb`
 3. Ouvrez Loba dans le menu, partie « Son et vidéo ».
 
+Pour Alpine Linux, lisez [paquet/alpine/LISEZMOI.md](paquet/alpine/LISEZMOI.md).
+
 ## Mettre à jour
 
 1. Au démarrage, Loba cherche une nouvelle version sur GitHub.
