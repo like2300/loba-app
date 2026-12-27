@@ -136,7 +136,11 @@ Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_mode
 ## Publier une version
 
 1. Changez `version` dans `Cargo.toml`, puis lancez `cargo build` pour mettre `Cargo.lock` à jour.
-2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il publie la version.
+2. Fusionnez dans `main`. GitHub teste et fabrique le paquet. Si le dépôt est public, il prépare la version en
+   brouillon, avec le `.deb`.
+3. Ajoutez les deux autres paquets au brouillon. Leurs noms sont importants, car le site les cherche :
+   `loba_<version>_alpine.apk` et `loba_<version>_android.apk`. L'APK Android doit toujours avoir la même signature.
+4. Publiez le brouillon. L'app et le site proposent alors la nouvelle version.
 
 ## Licences
 

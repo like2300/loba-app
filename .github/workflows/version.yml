@@ -1,4 +1,4 @@
-# Teste et fabrique le paquet. Sur main, dans un dépôt public, un nouveau numéro dans Cargo.toml publie une version.
+# Teste et fabrique le paquet. Sur main, dans un dépôt public, un nouveau numéro dans Cargo.toml prépare une version en brouillon.
 name: Version
 
 on:
@@ -79,12 +79,13 @@ jobs:
             echo "::error::Le programme contient espeak-ng. Sa licence GPL est incompatible avec celle de Loba."
             exit 1
           fi
-      - name: Publier si le numéro est nouveau
+      # Un brouillon est invisible pour l'app et le site. On le publie quand il contient les trois paquets.
+      - name: Préparer la version si le numéro est nouveau
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+          if gh release view "v$version" > /dev/null 2>&1; then
             echo "La version $version existe déjà."
             exit 0
           fi
-          gh release create "v$version" "loba_${version}_amd64.deb" \
+          gh release create "v$version" "loba_${version}_amd64.deb" --draft \
             --target "$GITHUB_SHA" --title "Loba $version" --generate-notes
