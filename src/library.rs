@@ -1,6 +1,6 @@
 //! Bibliothèque : les animés, leur cover, leurs vidéos et la mémoire des voix.
 //!
-//! Tout est dans ~/.local/share/loba. Retirer un élément ici n'efface jamais une vidéo.
+//! Tout est dans ~/.local/share/loba, ou AppData sur Windows. Retirer un élément ici n'efface jamais une vidéo.
 
 use crate::{
     cast::{Cast, Character},

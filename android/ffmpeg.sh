@@ -1,7 +1,8 @@
 #!/bin/sh
-# Compile les commandes ffmpeg et ffprobe livrées avec l'app Android.
+# Compile les commandes ffmpeg et ffprobe livrées avec l'app Android et l'app Windows.
 #
 #   android/ffmpeg.sh arm64-v8a | x86_64    pour Android (NDK dans $ANDROID_NDK_HOME)
+#   android/ffmpeg.sh windows               pour Windows 64 bits (paquet mingw-w64)
 #   android/ffmpeg.sh hote                  même configuration pour ce PC, pour les tests
 #
 # Licence : LGPL 2.1 ou plus. Ne pas ajouter --enable-gpl ni --enable-nonfree.
@@ -12,9 +13,10 @@ DAV1D=1.6.0
 LAME=3.100
 LAME_SHA=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
 CHROMAPRINT=v1.6.0
+ZLIB=v1.3.1
 API=26
 
-cible=${1:?"cible : arm64-v8a, x86_64 ou hote"}
+cible=${1:?"cible : arm64-v8a, x86_64, windows ou hote"}
 ici=$(cd "$(dirname "$0")" && pwd)
 sources=$ici/build/sources
 travail=$ici/build/ffmpeg/$cible
@@ -37,6 +39,36 @@ fi
 if [ "$cible" = hote ]; then
     export CC=gcc CXX=g++ AR=ar RANLIB=ranlib STRIP=strip
     lame_hote= meson_croise= cmake_croise= ffmpeg_croise=
+    cxx_libs="-lstdc++ -lm"
+elif [ "$cible" = windows ]; then
+    triple=x86_64-w64-mingw32
+    # La variante « posix » donne les fils d'exécution de C++. Tout est lié dans le programme : aucune DLL à livrer.
+    export CC=$triple-gcc-posix CXX=$triple-g++-posix AR=$triple-ar RANLIB=$triple-ranlib STRIP=$triple-strip
+    lame_hote=--host=$triple
+    cat > "$travail/meson.ini" <<FIN
+[binaries]
+c = '$CC'
+cpp = '$CXX'
+ar = '$AR'
+strip = '$STRIP'
+windres = '$triple-windres'
+nasm = 'nasm'
+[host_machine]
+system = 'windows'
+cpu_family = 'x86_64'
+cpu = 'x86_64'
+endian = 'little'
+FIN
+    meson_croise="--cross-file $travail/meson.ini"
+    cmake_croise="-DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX"
+    ffmpeg_croise="--enable-cross-compile --target-os=mingw32 --arch=x86_64 --cross-prefix=$triple- --enable-w32threads"
+    if [ ! -f "$libs/lib/libz.a" ]; then
+        depot zlib https://github.com/madler/zlib "$ZLIB"
+        make -s -C "$sources/zlib" -f win32/Makefile.gcc PREFIX=$triple- CC="$CC" \
+            BINARY_PATH="$libs/bin" INCLUDE_PATH="$libs/include" LIBRARY_PATH="$libs/lib" install > /dev/null
+    fi
+    export LDFLAGS="-static"
+    CFLAGS_PLUS=-DCHROMAPRINT_NODLL
     cxx_libs="-lstdc++ -lm"
 else
     outils=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
@@ -95,7 +127,7 @@ mkdir -p "$travail/ffmpeg" && cd "$travail/ffmpeg"
 "$sources/ffmpeg/configure" $ffmpeg_croise --prefix="$travail" \
     --cc="$CC" --cxx="$CXX" --ar="$AR" --ranlib="$RANLIB" --strip="$STRIP" \
     --pkg-config=pkg-config --pkg-config-flags=--static \
-    --extra-cflags="-I$libs/include" --extra-ldflags="-L$libs/lib ${LDFLAGS:-}" --extra-libs="$cxx_libs" \
+    --extra-cflags="-I$libs/include ${CFLAGS_PLUS:-}" --extra-ldflags="-L$libs/lib ${LDFLAGS:-}" --extra-libs="$cxx_libs" \
     --enable-pic --disable-autodetect --enable-zlib \
     --disable-doc --disable-debug --disable-ffplay --disable-network --disable-avdevice \
     --enable-libmp3lame --enable-libdav1d --enable-chromaprint \
@@ -105,7 +137,9 @@ mkdir -p "$travail/ffmpeg" && cd "$travail/ffmpeg"
     --disable-filters \
     --enable-filter=aresample,atempo,pan,aformat,amultiply,asplit,amix,alimiter,anull,atrim,asetpts \
     --enable-filter=scale,fps,crop,format,color,overlay,null,trim,setpts,transpose,hflip,vflip,rotate \
-    > configure.log 2>&1 || { tail -20 configure.log ffbuild/config.log; exit 1; }
+    > configure.log 2>&1 || { tail -n 20 configure.log ffbuild/config.log; exit 1; }
 make -s -j"$coeurs" install > make.log 2>&1 || { tail -30 make.log; exit 1; }
-"$STRIP" "$travail/bin/ffmpeg" "$travail/bin/ffprobe"
+exe=
+[ "$cible" != windows ] || exe=.exe
+"$STRIP" "$travail/bin/ffmpeg$exe" "$travail/bin/ffprobe$exe"
 ls -l "$travail/bin"

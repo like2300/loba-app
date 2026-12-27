@@ -10,6 +10,8 @@ use std::{
     process::{Command, Stdio},
 };
 
+pub const NO_FFMPEG: &str = "FFmpeg n'est pas installé. Lancez : sudo apt install ffmpeg";
+
 fn or_here(dir: Option<PathBuf>) -> PathBuf {
     dir.unwrap_or_else(|| ".".into()).join("loba")
 }

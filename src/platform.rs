@@ -4,17 +4,23 @@
 
 #[cfg(target_os = "android")]
 mod android;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", windows)))]
 mod linux;
+#[cfg(windows)]
+mod windows;
 
 #[cfg(target_os = "android")]
 pub use android::*;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", windows)))]
 pub use linux::*;
+#[cfg(windows)]
+pub use windows::*;
 
+#[cfg(not(windows))]
 use std::{ffi::OsStr, path::Path, process::Command};
 
 /// Commande ffmpeg ou ffprobe. `LOBA_BIN` donne le dossier d'une version livrée avec l'app.
+#[cfg(not(windows))]
 pub fn tool(name: &str) -> Command {
     match std::env::var_os("LOBA_BIN") {
         // Android n'autorise que les programmes nommés comme des bibliothèques.
@@ -24,7 +30,7 @@ pub fn tool(name: &str) -> Command {
     }
 }
 
-/// Ce que le système annonce pendant la lecture. Linux n'annonce rien.
+/// Ce que le système annonce pendant la lecture. Linux et Windows n'annoncent rien.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {

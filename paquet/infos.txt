@@ -24,6 +24,6 @@ Les voix ne sont pas des enregistrements d'acteurs. Les traductions et les noms 
 
 Interface : Slint. Vidéo et son : FFmpeg. Moteur vocal : sherpa-onnx et ONNX Runtime. Voix locales : Supertonic 3. Covers : AniList.
 
-Sur Android, Loba contient FFmpeg, sous licence LGPL. Le bouton « Voir les licences » montre la licence de chaque composant.
+Sur Android et Windows, Loba contient FFmpeg, sous licence LGPL. Le bouton « Voir les licences » montre la licence de chaque composant.
 
 Deux composants sous licence MPL-2.0 sont utilisés sans modification. Leur code est ici : Eigen, https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz ; option-ext, https://crates.io/crates/option-ext.

@@ -25,7 +25,7 @@ export component UpdateBar inherits Rectangle {
             overflow: elide;
             color: root.message != "" && root.step != UpdateStep.installing ? Theme.bad : Theme.text;
             text: root.message != "" ? root.message
-                : root.step == UpdateStep.ready ? "Loba " + root.version + " est installé"
+                : root.step == UpdateStep.ready ? "Loba " + root.version + " est prêt"
                 : Layout.phone ? "Loba " + root.version
                 : "Loba " + root.version + " est disponible";
         }

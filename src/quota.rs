@@ -68,6 +68,9 @@ fn local(time: i64) -> (i32, i32, i32) {
     // SAFETY: les deux pointeurs sont valides, et `tm` accepte une valeur nulle.
     let tm = unsafe {
         let mut tm: libc::tm = std::mem::zeroed();
+        #[cfg(windows)]
+        libc::localtime_s(&mut tm, &time);
+        #[cfg(not(windows))]
         libc::localtime_r(&time, &mut tm);
         tm
     };

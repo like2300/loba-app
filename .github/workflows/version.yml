@@ -18,6 +18,8 @@ concurrency:
 env:
   SHERPA: sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2
   SHERPA_SHA256: 26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed
+  SHERPA_WINDOWS: sherpa-onnx-v2.0.4-win-x64-static-MT-Release-lib.tar.bz2
+  SHERPA_WINDOWS_SHA256: e20324f24f74efd6977b7b17bd21f0304e019c49f57f03fc81b40302c29a2be3
 
 jobs:
   paquet:
@@ -57,10 +59,79 @@ jobs:
           path: loba_*.deb
           if-no-files-found: error
 
+  # FFmpeg sous LGPL, livré avec Loba sur Windows. Il change rarement : le cache évite de le refaire.
+  ffmpeg-windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache@v5
+        with:
+          path: android/build/ffmpeg/windows/bin
+          key: ffmpeg-windows-${{ hashFiles('android/ffmpeg.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends mingw-w64 nasm meson ninja-build cmake pkg-config
+          android/ffmpeg.sh windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-windows
+          path: android/build/ffmpeg/windows/bin/*.exe
+          if-no-files-found: error
+
+  windows:
+    needs: ffmpeg-windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      SHERPA_ONNX_ARCHIVE_DIR: ${{ github.workspace }}\sherpa
+      LOBA_BIN: ${{ github.workspace }}\target\ffmpeg
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg-windows
+          path: target/ffmpeg
+      - name: Moteur vocal
+        shell: bash
+        run: |
+          mkdir -p sherpa && cd sherpa
+          curl -fsSLO "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/$SHERPA_WINDOWS"
+          echo "$SHERPA_WINDOWS_SHA256  $SHERPA_WINDOWS" | sha256sum -c
+      # Les essais créent leurs vidéos avec ce FFmpeg complet. Il n'est pas livré.
+      - run: choco install ffmpeg --no-progress -y
+      - run: cargo test --release --locked
+      - name: Voix locales, dans un dossier avec un accent
+        run: cargo test --release --locked voix_locale -- --ignored --nocapture
+        env:
+          LOBA_DATA: ${{ github.workspace }}\target\Données de Zoé
+      - run: ./paquet/windows/construire.ps1
+      - name: Le moteur espeak-ng (GPL) est absent
+        shell: bash
+        run: |
+          if grep -aq ESPEAK_DATA_PATH target/release/loba.exe; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: loba_*_windows.exe
+          if-no-files-found: error
+      - name: L'installateur marche
+        run: ./paquet/windows/essai.ps1
+        env:
+          LOBA_BIN: ''
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: captures-windows
+          path: target/captures
+
   publier:
     # Rien n'est publié tant que le dépôt est privé.
     if: github.ref == 'refs/heads/main' && !github.event.repository.private
-    needs: paquet
+    needs: [paquet, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,6 +143,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: paquet
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
       - name: Le moteur espeak-ng (GPL) est absent
         run: |
           dpkg-deb -x loba_*.deb contenu
@@ -79,7 +153,7 @@ jobs:
             echo "::error::Le programme contient espeak-ng. Sa licence GPL est incompatible avec celle de Loba."
             exit 1
           fi
-      # Un brouillon est invisible pour l'app et le site. On le publie quand il contient les trois paquets.
+      # Un brouillon est invisible pour l'app et le site. On le publie quand il contient les quatre paquets.
       - name: Préparer la version si le numéro est nouveau
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
@@ -87,5 +161,5 @@ jobs:
             echo "La version $version existe déjà."
             exit 0
           fi
-          gh release create "v$version" "loba_${version}_amd64.deb" --draft \
+          gh release create "v$version" "loba_${version}_amd64.deb" "loba_${version}_windows.exe" --draft \
             --target "$GITHUB_SHA" --title "Loba $version" --generate-notes
