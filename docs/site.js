@@ -101,7 +101,7 @@ fetch('https://api.github.com/repos/like2300/loba-app/releases/latest').then(r =
     a.href = f.browser_download_url;
     if (type === 'deb') {
       $('#cmd').textContent = `sudo apt install ./${f.name}`;
-      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; $('#verifier').hidden = false; }
+      if (f.digest?.startsWith('sha256:')) { $('#somme').textContent = f.digest.slice(7); $('#somme-version').textContent = nom; }
     }
     if (type === 'alpine') $('#cmd-alpine').textContent = `sudo apk add --allow-untrusted ./${f.name}`;
   });
@@ -138,7 +138,7 @@ if (mesure) {
   else if (lire() !== 'non') accord.hidden = false;
   // Analytics ne reconnaît pas les fichiers .deb et .apk : le site compte lui-même ces téléchargements.
   addEventListener('click', e => {
-    const a = e.target.closest('a[href*="/releases/download/"]');
+    const a = e.target.closest('a[href*="/loba_"]');
     if (a && window.gtag) gtag('event', 'telechargement', { fichier: a.href.split('/').pop() });
   });
 }
