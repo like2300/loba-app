@@ -122,8 +122,10 @@ figcaption{margin-top:12px;color:var(--gris);max-width:44ch}figcaption b{color:v
 .l-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 8px;border:0;border-radius:9px;background:none;color:inherit;font:14px "Instrument Sans",sans-serif;text-align:left;cursor:pointer}
 .l-menu button:hover{background:#ffffff18}.l-menu svg{flex:none;width:18px;height:18px;visibility:hidden}
 .l-menu [aria-checked=true]{color:var(--acc)}.l-menu [aria-checked=true] svg{visibility:visible}
-/* Le menu du bas laisse la place au film */
-.bas{transition:opacity .2s,visibility .2s}.film-joue .bas{opacity:0;visibility:hidden}
+/* Sur ordinateur, le lecteur prend presque toute la hauteur de la fenêtre */
+@media(pointer:fine) and (min-width:761px){.lecteur{max-height:max(480px,calc(100svh - 36px))}.lecteur.plein{max-height:none}}
+/* Les menus flottants laissent la place au film */
+.bas,.haut{transition:opacity .2s,visibility .2s}.film-joue :is(.bas,.haut){opacity:0;visibility:hidden}
 /* Écran tactile ou peu de place : grandes commandes au centre */
 @media(pointer:coarse),(max-width:760px){
   .lecteur.pret video{inset:0;width:100%;height:100%}
@@ -133,8 +135,6 @@ figcaption{margin-top:12px;color:var(--gris);max-width:44ch}figcaption b{color:v
   .l-menu button{min-height:44px}
 }
 @media(max-width:600px){.lecteur:not(.plein){aspect-ratio:4/5}.veille .l-texte{bottom:104px}.l-menu{right:8px;bottom:104px;max-height:calc(100% - 112px);padding:12px;flex-direction:column;gap:8px}}
-.choix{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.choix button{min-height:50px;border:1.5px solid var(--ink);border-radius:99px;padding:0 22px;font:700 16px "Instrument Sans",sans-serif;background:none;color:var(--ink);cursor:pointer}
-.choix button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--sur)}
 .credit{position:absolute;right:14px;bottom:10px;color:#fff;font-size:13px;text-shadow:0 1px 3px #000;text-decoration:none}
 .trio.covers{grid-template-columns:repeat(3,1fr)}.trio.covers .tuile{aspect-ratio:2/3}.covers img{width:100%;height:100%;object-fit:cover}
 
