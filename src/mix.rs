@@ -130,8 +130,11 @@ pub fn beside(video: &Path, reuse: impl Fn(&Path) -> bool, name: impl Fn(&str, u
         let _ = fs::remove_file(probe);
         ok
     };
-    let own = crate::platform::data_dir().join("creations");
-    let dir = [video.parent().map(Path::to_path_buf), crate::platform::video_dir()]
+    let data = crate::platform::data_dir();
+    let own = data.join("creations");
+    // Une vidéo copiée dans l'app a un dossier que l'utilisateur ne voit pas.
+    let beside = video.parent().filter(|d| !d.starts_with(&data)).map(Path::to_path_buf);
+    let dir = [beside, crate::platform::video_dir()]
         .into_iter()
         .flatten()
         .find(|d| writable(d))

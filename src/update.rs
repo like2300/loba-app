@@ -12,6 +12,8 @@ use std::{
     time::Duration,
 };
 
+/// Le Play Store interdit à une app de proposer une mise à jour venue d'ailleurs.
+pub const PLAY: bool = option_env!("LOBA_PLAY").is_some();
 const REPO: &str = "like2300/loba-app";
 const PROGRAM: &str = "/usr/bin/loba";
 

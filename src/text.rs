@@ -1,6 +1,8 @@
 //! Pages de texte : infos et conditions d'utilisation.
 
 pub const ABOUT: &str = include_str!("../paquet/infos.txt");
+/// Retiré de la version du Play Store, qui ne cherche pas de mise à jour.
+pub const ABOUT_UPDATE: &str = ", et la recherche d'une nouvelle version au démarrage";
 pub const TERMS: &str = include_str!("../paquet/conditions.txt");
 
 /// Une ligne « # » est un titre. Une ligne vide sépare deux paragraphes.
@@ -24,6 +26,11 @@ pub fn paragraphs(text: &str) -> Vec<(String, bool)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn update_sentence_is_in_the_page() {
+        assert!(super::ABOUT.contains(super::ABOUT_UPDATE));
+    }
+
     #[test]
     fn titles_and_paragraphs() {
         let found = super::paragraphs("# Un\nligne a\nligne b\n\nfin\n\n# Deux\n");

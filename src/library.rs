@@ -197,9 +197,17 @@ impl Library {
             let _ = fs::remove_file(cover_file(&s.id));
             for e in &s.episodes {
                 let _ = fs::remove_file(thumb_file(&e.id));
+                remove_copy(&e.original);
             }
         }
         self.series.retain(|s| s.id != id);
+    }
+}
+
+/// Android copie dans « fichiers » les vidéos sans chemin lisible. Personne d'autre ne peut les effacer.
+fn remove_copy(original: &Path) {
+    if original.parent() == Some(dir().join("fichiers").as_path()) {
+        let _ = fs::remove_file(original);
     }
 }
 
@@ -241,6 +249,9 @@ impl Series {
     /// Retire une vidéo de la liste. Le fichier vidéo reste sur le disque.
     pub fn forget(&mut self, id: &str) {
         let _ = fs::remove_file(thumb_file(id));
+        if let Some(e) = self.episode(id) {
+            remove_copy(&e.original);
+        }
         self.episodes.retain(|e| e.id != id);
     }
 

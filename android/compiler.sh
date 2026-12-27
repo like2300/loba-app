@@ -5,6 +5,10 @@
 #
 # Sans argument : arm64-v8a, pour les téléphones. x86_64 sert à l'émulateur.
 # Résultat : android/app/build/outputs/apk/release/app-release.apk
+#
+# Pour le Play Store : LOBA_PLAY=1 android/compiler.sh
+# Loba ne cherche alors pas de mise à jour, et ne demande pas l'accès à toutes les vidéos.
+# Résultat : android/app/build/outputs/bundle/release/app-release.aab
 set -eu
 cd "$(dirname "$0")/.."
 API=26 # AAudio, et NDK 30 au moins : Skia demande sa libc++.
@@ -41,5 +45,11 @@ rm -rf "$licences"
 mkdir -p "$licences"
 cp paquet/licences/*.txt android/licences/*.txt LICENSE "$licences/"
 python3 paquet/licences-rust.py aarch64-linux-android > "$licences/rust-crates-LICENSES.txt"
-cd android && gradle --quiet assembleRelease
-ls -l app/build/outputs/apk/release/*.apk
+cd android
+if [ -n "${LOBA_PLAY:-}" ]; then
+    gradle --quiet bundleRelease
+    ls -l app/build/outputs/bundle/release/*.aab
+else
+    gradle --quiet assembleRelease
+    ls -l app/build/outputs/apk/release/*.apk
+fi
