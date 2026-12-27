@@ -1,7 +1,7 @@
 # Loba
 
 Loba lit les sous-titres français d'une vidéo à voix haute, par-dessus le japonais.
-Application Linux et Android, écrite en Rust avec Slint.
+Application Linux, Windows et Android, écrite en Rust avec Slint.
 
 ## Installer sur Linux Mint 21 ou 22
 
@@ -10,6 +10,13 @@ Application Linux et Android, écrite en Rust avec Slint.
 3. Ouvrez Loba dans le menu, partie « Son et vidéo ».
 
 Pour Alpine Linux, lisez [paquet/alpine/LISEZMOI.md](paquet/alpine/LISEZMOI.md).
+
+## Installer sur Windows 10 ou 11 (64 bits)
+
+1. Ouvrez `loba_0.5.1_windows.exe`.
+2. Windows peut afficher « Windows a protégé votre ordinateur », car l'installateur n'a pas de signature payante.
+   Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».
+3. Suivez les étapes. Le mot de passe administrateur n'est pas nécessaire. FFmpeg est compris.
 
 ## Installer sur Android (version de test)
 
@@ -27,6 +34,8 @@ La mise à jour se fait à la main : installez le nouvel APK par-dessus l'ancien
 2. S'il en trouve une, un bandeau le dit. Cliquez sur « Mettre à jour ».
 3. Donnez le mot de passe de votre session. Loba vérifie le paquet, puis l'installe.
 4. Cliquez sur « Relancer ».
+
+Sur Windows, il n'y a pas de mot de passe : « Relancer » ferme Loba, installe la version, puis l'ouvre.
 
 Pour arrêter cette recherche, écrivez `check_updates = false` au début de `~/.config/loba/config.toml`.
 Sans le paquet `.deb`, le bandeau ouvre seulement la page de la version.
@@ -134,6 +143,8 @@ Au premier usage d'une voix locale, Loba télécharge environ 130 Mo.
 - Animés, voix gardées et historique : `~/.local/share/loba/bibliotheque.json`
 - Cache : `~/.cache/loba`. Il évite de payer deux fois la même voix. Vous pouvez l'effacer.
 
+Sur Windows, les réglages sont dans `%APPDATA%\Loba`, et le reste dans `%LOCALAPPDATA%\Loba`.
+
 Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_model`, `mistral_tts_model`,
 `mistral_transcribe_model`, et `duck_level`
 (volume du japonais pendant la voix, de 0 à 1).
@@ -147,6 +158,15 @@ Réglages du fichier `config.toml` : `text_model`, `tts_model`, `transcribe_mode
 
 `LOBA_API_URL`, `LOBA_ANILIST_URL`, `LOBA_UPDATE_URL` et `LOBA_REPORT_URL` remplacent les adresses des services, pour tester avec de faux serveurs.
 `loba --aide` montre le mode sans fenêtre.
+
+### Windows
+
+1. Sous Linux, lancez `android/ffmpeg.sh windows`. Copiez `ffmpeg.exe` et `ffprobe.exe` dans `target\ffmpeg`.
+2. Sous Windows, installez Rust, Visual Studio Build Tools, Python et Inno Setup 6.
+3. Lancez `paquet\windows\construire.ps1`. `essai.ps1` installe, ouvre, met à jour et retire Loba : ne le lancez pas
+   sur un ordinateur où vous utilisez Loba.
+
+GitHub fait ces étapes à chaque changement. `LOBA_DATA` donne un autre dossier de données, pour les tests.
 
 ### Android
 
@@ -184,6 +204,6 @@ Les versions 0.4.1 et antérieures restent sous GPL-3.0.
 
 Interface : Slint. Moteur vocal : sherpa-onnx (Apache-2.0), sans espeak-ng. Voix locales : Supertonic 3 ;
 leur licence est à côté des voix. Les licences des composants sont dans `paquet/licences`, et dans
-`android/licences` pour FFmpeg, livré dans l'APK.
+`android/licences` pour FFmpeg, livré dans l'APK et sur Windows. `paquet/windows/licences` complète pour Windows.
 
 [![Made with Slint](paquet/made-with-slint.svg)](https://slint.dev)

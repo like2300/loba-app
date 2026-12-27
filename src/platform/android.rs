@@ -20,6 +20,8 @@ use std::{
     },
 };
 
+pub const NO_FFMPEG: &str = "FFmpeg manque. Installez Loba de nouveau.";
+
 type Done = Box<dyn FnOnce(Result<Option<PathBuf>>) + Send>;
 type Listener = Box<dyn Fn(Event) + Send + Sync>;
 

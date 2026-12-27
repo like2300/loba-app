@@ -63,7 +63,7 @@ impl Media {
             .args(["-v", "error", "-of", "json", "-show_format", "-show_streams", "-show_chapters"])
             .arg(input(path))
             .output()
-            .context("FFmpeg n'est pas installé. Lancez : sudo apt install ffmpeg")?;
+            .context(crate::platform::NO_FFMPEG)?;
         if !out.status.success() {
             bail!("Ce fichier n'est pas une vidéo lisible.");
         }

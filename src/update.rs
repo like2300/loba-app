@@ -1,5 +1,11 @@
 //! Mises à jour : cherche la dernière version publiée sur GitHub, la vérifie et l'installe.
 
+#[cfg_attr(windows, path = "update/windows.rs")]
+#[cfg_attr(not(windows), path = "update/linux.rs")]
+mod package;
+
+pub use package::restart;
+
 use crate::{gemini::http, task::Task};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
@@ -8,14 +14,12 @@ use std::{
     fs,
     io::{Read, Write},
     path::Path,
-    process::{Command, Stdio},
     time::Duration,
 };
 
 /// Le Play Store interdit à une app de proposer une mise à jour venue d'ailleurs.
 pub const PLAY: bool = option_env!("LOBA_PLAY").is_some();
 const REPO: &str = "like2300/loba-app";
-const PROGRAM: &str = "/usr/bin/loba";
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Release {
@@ -67,36 +71,21 @@ pub fn check() -> Result<Option<Release>> {
     Ok(is_newer(&release.tag_name, env!("CARGO_PKG_VERSION")).then_some(release))
 }
 
-/// Vrai si Loba vient du paquet .deb : lui seul s'installe automatiquement.
-fn from_package() -> bool {
-    Command::new("dpkg-query")
-        .args(["-S", PROGRAM])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-}
-
 impl Release {
     pub fn version(&self) -> &str {
         self.tag_name.trim_start_matches('v')
     }
 
     fn package(&self) -> Option<&Asset> {
-        let arch = match std::env::consts::ARCH {
-            "x86_64" => "amd64",
-            "aarch64" => "arm64",
-            other => other,
-        };
-        let name = format!("loba_{}_{arch}.deb", self.version());
+        let name = package::name(self.version());
         self.assets.iter().find(|a| a.name == name)
     }
 
     pub fn can_install(&self) -> bool {
-        self.package().is_some() && from_package()
+        self.package().is_some() && package::installed()
     }
 
-    /// Télécharge le paquet, le vérifie, puis demande le mot de passe du système pour l'installer.
+    /// Télécharge le paquet, le vérifie, puis l'installe. Windows l'installe seulement à la relance.
     pub fn install(&self, task: &Task) -> Result<()> {
         let asset = self.package().context("Cette version n'a pas de paquet pour cet ordinateur.")?;
         let dir = crate::platform::cache_dir().join("mise-a-jour");
@@ -106,7 +95,7 @@ impl Release {
         let file = dir.join(&asset.name);
         let result = asset.download(&file, task).and_then(|()| {
             task.progress("Installation", 1.0);
-            install_package(&file)
+            package::install(&file)
         });
         let _ = fs::remove_dir_all(&dir);
         result
@@ -146,31 +135,6 @@ impl Asset {
     }
 }
 
-fn install_package(file: &Path) -> Result<()> {
-    let result = Command::new("pkexec")
-        .args(["apt-get", "install", "-y", "-q", "-o", "DPkg::Lock::Timeout=60"])
-        .arg(file)
-        .stdin(Stdio::null())
-        .output()
-        .context("L'outil « pkexec » manque. Installez le paquet à la main.")?;
-    match result.status.code() {
-        Some(0) => Ok(()),
-        // pkexec : fenêtre fermée, ou mot de passe refusé.
-        Some(126 | 127) => bail!("Installation annulée : le mot de passe n'a pas été donné."),
-        _ => {
-            let text = String::from_utf8_lossy(&result.stderr);
-            let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("raison inconnue");
-            bail!("L'installation a échoué : {last}")
-        }
-    }
-}
-
-/// Lance la nouvelle version. L'appelant ferme ensuite celle-ci.
-pub fn restart() -> Result<()> {
-    Command::new(PROGRAM).spawn().context("Impossible de relancer Loba. Ouvrez-le depuis le menu.")?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,9 +153,10 @@ mod tests {
         let text = r#"{"tag_name":"v9.1.0","html_url":"https://x","assets":[
             {"name":"autre.txt","browser_download_url":"https://x/a","size":1,"digest":null},
             {"name":"loba_9.1.0_amd64.deb","browser_download_url":"https://x/b","size":2,"digest":"sha256:00"},
+            {"name":"loba_9.1.0_windows.exe","browser_download_url":"https://x/d","size":2,"digest":"sha256:00"},
             {"name":"loba_9.1.0_arm64.deb","browser_download_url":"https://x/c","size":2,"digest":"sha256:00"}]}"#;
         let release: Release = serde_json::from_str(text).unwrap();
         assert_eq!(release.version(), "9.1.0");
-        assert!(release.package().unwrap().name.ends_with(".deb"));
+        assert!(release.package().unwrap().name.ends_with(if cfg!(windows) { ".exe" } else { ".deb" }));
     }
 }

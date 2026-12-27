@@ -315,11 +315,14 @@ impl Local {
 mod access_tests {
     use super::*;
 
-    /// Demande les voix locales déjà installées. `cargo test voix_locale -- --ignored --nocapture`
+    /// Télécharge les voix locales si elles manquent. `cargo test voix_locale -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn voix_locale() {
-        assert!(local_ready(), "voix absentes de {}", models_dir().display());
+        crate::use_ring();
+        if !local_ready() {
+            install_local(&Task::new(|_, _| {})).unwrap();
+        }
         let start = std::time::Instant::now();
         let local = Local::load().unwrap();
         println!("chargement : {:.1?}", start.elapsed());
