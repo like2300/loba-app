@@ -173,14 +173,6 @@ quand le dépôt est public. À régler une fois : « Settings », « Pages », 
 Google Analytics : mettre l'identifiant `G-…` dans la balise `mesure` de `docs/index.html`. Vide, le site ne mesure rien.
 Les boutons prennent les fichiers de la dernière version publiée. Le texte de la licence est copié de `LICENSE`.
 
-## Site
-
-Le site de présentation est dans `docs/`, sans étape de fabrication. Pour le voir : `python3 -m http.server -d docs`.
-L'action `.github/workflows/site.yml` le met en ligne sur https://like2300.github.io/loba-app/ à chaque changement sur `main`,
-quand le dépôt est public. À régler une fois : « Settings », « Pages », « Source », « GitHub Actions ».
-Google Analytics : mettre l'identifiant `G-…` dans la balise `mesure` de `docs/index.html`. Vide, le site ne mesure rien.
-Les boutons prennent les fichiers de la dernière version publiée. Le texte de la licence est copié de `LICENSE`.
-
 ## Licences
 
 Loba a sa propre licence : usage personnel et local seulement. Elle interdit de publier en ligne les vidéos
