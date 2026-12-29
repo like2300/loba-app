@@ -3,6 +3,8 @@
 Loba lit les sous-titres français d'une vidéo à voix haute, par-dessus le japonais.
 Application Linux, Windows et Android, écrite en Rust avec Slint.
 
+**[Site de Loba : vidéo de présentation et téléchargements](https://like2300.github.io/loba-app/)**
+
 ## Installer sur Linux Mint 21 ou 22
 
 1. Ouvrez un terminal dans le dossier du fichier.
